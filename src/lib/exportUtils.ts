@@ -142,6 +142,83 @@ export function generateCostCsv(blueprint: ZenithBlueprint): string {
   return csv;
 }
 
+export function exportOpenApiJson(title: string, apiSpec: any): string {
+  const openApi = {
+    openapi: '3.0.3',
+    info: {
+      title: title || 'ZENITH API Specification',
+      version: apiSpec.version || '1.0.0',
+      description: apiSpec.summary || 'RESTful API Specification'
+    },
+    servers: [{ url: apiSpec.baseUrl || 'https://api.zenith.local' }],
+    paths: {} as Record<string, any>
+  };
+
+  (apiSpec.endpoints || []).forEach((ep: any) => {
+    const path = ep.path;
+    const method = (ep.method || 'GET').toLowerCase();
+    if (!openApi.paths[path]) openApi.paths[path] = {};
+    openApi.paths[path][method] = {
+      summary: ep.summary,
+      tags: [ep.tag || 'General'],
+      responses: {
+        [ep.sampleResponseStatus || 200]: {
+          description: 'Successful response',
+          content: {
+            'application/json': {
+              schema: { type: 'object' },
+              example: ep.sampleResponseBody || {}
+            }
+          }
+        }
+      }
+    };
+    if (ep.sampleRequestBody) {
+      openApi.paths[path][method].requestBody = {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { type: 'object' },
+            example: ep.sampleRequestBody
+          }
+        }
+      };
+    }
+  });
+
+  return JSON.stringify(openApi, null, 2);
+}
+
+export function exportPostmanCollectionJson(title: string, apiSpec: any): string {
+  const collection = {
+    info: {
+      name: `${title} - Postman Collection`,
+      schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'
+    },
+    item: (apiSpec.endpoints || []).map((ep: any) => ({
+      name: ep.summary || ep.path,
+      request: {
+        method: ep.method || 'GET',
+        header: [
+          { key: 'Content-Type', value: 'application/json' },
+          ...(ep.authRequired ? [{ key: 'Authorization', value: 'Bearer {{TOKEN}}' }] : [])
+        ],
+        url: {
+          raw: `${apiSpec.baseUrl || 'https://api.zenith.local'}${ep.path}`,
+          host: [(apiSpec.baseUrl || 'https://api.zenith.local').replace(/^https?:\/\//, '')],
+          path: ep.path.split('/').filter(Boolean)
+        },
+        body: ep.sampleRequestBody ? {
+          mode: 'raw',
+          raw: JSON.stringify(ep.sampleRequestBody, null, 2)
+        } : undefined
+      }
+    }))
+  };
+
+  return JSON.stringify(collection, null, 2);
+}
+
 export async function exportCompleteZipBundle(blueprint: ZenithBlueprint): Promise<void> {
   const zip = new JSZip();
 

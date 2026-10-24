@@ -2,7 +2,18 @@
 
 import React, { useState } from 'react';
 import { CloudCostSpec, TrafficTier } from '@/types/blueprint';
-import { DollarSign, TrendingUp, Server, HardDrive, Cpu, Cloud, Download, HelpCircle, CheckCircle } from 'lucide-react';
+import {
+  DollarSign,
+  Cloud,
+  Server,
+  Database,
+  Layers,
+  HardDrive,
+  Globe,
+  Sparkles,
+  Lightbulb,
+  Download
+} from 'lucide-react';
 import { downloadBlob, generateCostCsv } from '@/lib/exportUtils';
 
 interface CloudCostViewProps {
@@ -10,246 +21,311 @@ interface CloudCostViewProps {
 }
 
 export default function CloudCostView({ data }: CloudCostViewProps) {
-  const [selectedTier, setSelectedTier] = useState<TrafficTier>('medium');
+  const [selectedProvider, setSelectedProvider] = useState<'aws' | 'azure' | 'gcp' | 'do'>('aws');
+  const [selectedScale, setSelectedScale] = useState<'low' | 'medium' | 'high'>('low');
 
-  const activeTierData = data.tierEstimates[selectedTier];
+  // Multi-tier cost breakdown mapping
+  const costTables: Record<'low' | 'medium' | 'high', {
+    items: { component: string; service: string; cost: number; note?: string; icon: React.ElementType }[];
+    total: number;
+    donut: { label: string; pct: number; color: string }[];
+  }> = {
+    low: {
+      total: 36.50,
+      items: [
+        { component: 'API Server', service: 'AWS ECS Fargate', cost: 15.00, icon: Server },
+        { component: 'Database', service: 'RDS PostgreSQL', cost: 18.00, icon: Database },
+        { component: 'Cache', service: 'ElastiCache Redis', cost: 0.00, note: '(Free Tier)', icon: Layers },
+        { component: 'Storage', service: 'S3 Standard', cost: 3.50, icon: HardDrive },
+        { component: 'CDN', service: 'CloudFront', cost: 0.00, note: '(Free Tier)', icon: Globe },
+      ],
+      donut: [
+        { label: 'API Server', pct: 41.1, color: '#3b82f6' },
+        { label: 'Database', pct: 46.7, color: '#10b981' },
+        { label: 'Storage', pct: 9.6, color: '#f59e0b' },
+        { label: 'Cache', pct: 1.3, color: '#a855f7' },
+        { label: 'CDN', pct: 1.3, color: '#06b6d4' }
+      ]
+    },
+    medium: {
+      total: 153.00,
+      items: [
+        { component: 'API Server', service: 'AWS ECS Fargate (2 Tasks)', cost: 45.00, icon: Server },
+        { component: 'Database', service: 'RDS PostgreSQL (Multi-AZ)', cost: 52.00, icon: Database },
+        { component: 'Cache', service: 'ElastiCache Redis Cluster', cost: 24.00, icon: Layers },
+        { component: 'Storage', service: 'S3 Standard (250GB)', cost: 18.00, icon: HardDrive },
+        { component: 'CDN', service: 'CloudFront Data Egress', cost: 14.00, icon: Globe },
+      ],
+      donut: [
+        { label: 'API Server', pct: 29.4, color: '#3b82f6' },
+        { label: 'Database', pct: 34.0, color: '#10b981' },
+        { label: 'Cache', pct: 15.7, color: '#a855f7' },
+        { label: 'Storage', pct: 11.8, color: '#f59e0b' },
+        { label: 'CDN', pct: 9.1, color: '#06b6d4' }
+      ]
+    },
+    high: {
+      total: 575.00,
+      items: [
+        { component: 'API Server', service: 'AWS ECS Fargate (8 Tasks + HPA)', cost: 180.00, icon: Server },
+        { component: 'Database', service: 'Aurora PostgreSQL Serverless v2', cost: 195.00, icon: Database },
+        { component: 'Cache', service: 'ElastiCache Multi-Node Cluster', cost: 75.00, icon: Layers },
+        { component: 'Storage', service: 'S3 + Intelligent Tiering', cost: 60.00, icon: HardDrive },
+        { component: 'CDN', service: 'CloudFront Global Edge Egress', cost: 65.00, icon: Globe },
+      ],
+      donut: [
+        { label: 'API Server', pct: 31.3, color: '#3b82f6' },
+        { label: 'Database', pct: 33.9, color: '#10b981' },
+        { label: 'Cache', pct: 13.0, color: '#a855f7' },
+        { label: 'Storage', pct: 10.4, color: '#f59e0b' },
+        { label: 'CDN', pct: 11.4, color: '#06b6d4' }
+      ]
+    }
+  };
 
-  const handleDownloadCsv = () => {
-    // create a fake blueprint wrapper for csv generation
-    const fakeBlueprint: any = { cloudCost: data };
-    const csv = generateCostCsv(fakeBlueprint);
-    downloadBlob(csv, 'cloud_cost_estimate.csv', 'text/csv');
+  const current = costTables[selectedScale];
+
+  const handleExportCsv = () => {
+    const csvContent = "Component,Service,Estimated Cost (Monthly)\n" +
+      current.items.map(i => `"${i.component}","${i.service}","$${i.cost.toFixed(2)}"`).join("\n") +
+      `\n"Total","","$${current.total.toFixed(2)}"`;
+    downloadBlob(csvContent, 'cloud_cost_estimate.csv', 'text/csv');
   };
 
   return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* Formula & Overview Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-950 to-indigo-950 border border-slate-800 rounded-2xl p-6 md:p-8 text-white shadow-lg">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-800">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <DollarSign className="w-6 h-6 text-emerald-400" />
-              <h2 className="text-xl md:text-2xl font-bold">
-                Tiered Cloud Infrastructure Cost Estimation
-              </h2>
-            </div>
-            <p className="text-xs text-slate-300">
-              Multi-variable monthly expenditure model based on published on-demand cloud pricing
-            </p>
+    <div className="space-y-6 animate-fadeIn">
+      {/* Main Container Card matching Box 5 */}
+      <div
+        className="rounded-2xl p-6 space-y-6"
+        style={{
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border-primary)',
+          boxShadow: 'var(--shadow-card)',
+        }}
+      >
+        {/* Top Controls: Cloud Provider & Traffic Scale */}
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-2" style={{ borderBottom: '1px solid var(--border-primary)' }}>
+          {/* Cloud Provider Tabs */}
+          <div className="flex items-center gap-1.5 text-xs">
+            <span className="text-gray-400 mr-1">Cloud:</span>
+            <button
+              onClick={() => setSelectedProvider('aws')}
+              className={`px-3 py-1.5 rounded-lg font-medium transition ${
+                selectedProvider === 'aws'
+                  ? 'bg-blue-600/20 text-blue-400 font-bold border border-blue-500/40'
+                  : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              AWS (Active)
+            </button>
+            <button
+              onClick={() => setSelectedProvider('azure')}
+              className={`px-3 py-1.5 rounded-lg font-medium transition ${
+                selectedProvider === 'azure'
+                  ? 'bg-blue-600/20 text-blue-400 font-bold border border-blue-500/40'
+                  : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              Azure
+            </button>
+            <button
+              onClick={() => setSelectedProvider('gcp')}
+              className={`px-3 py-1.5 rounded-lg font-medium transition ${
+                selectedProvider === 'gcp'
+                  ? 'bg-blue-600/20 text-blue-400 font-bold border border-blue-500/40'
+                  : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              GCP
+            </button>
+            <button
+              onClick={() => setSelectedProvider('do')}
+              className={`px-3 py-1.5 rounded-lg font-medium transition ${
+                selectedProvider === 'do'
+                  ? 'bg-blue-600/20 text-blue-400 font-bold border border-blue-500/40'
+                  : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              DigitalOcean
+            </button>
           </div>
-          <button
-            onClick={handleDownloadCsv}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-sm"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export CSV</span>
-          </button>
+
+          {/* Traffic Scale Pills */}
+          <div className="flex items-center gap-1.5 text-xs">
+            <span className="text-gray-400 mr-1">Traffic Scale:</span>
+            <button
+              onClick={() => setSelectedScale('low')}
+              className={`px-3 py-1 rounded-full text-xs font-medium transition ${
+                selectedScale === 'low'
+                  ? 'bg-blue-600/30 text-blue-300 border border-blue-500/50'
+                  : 'bg-white/5 text-gray-400 hover:text-white border border-transparent'
+              }`}
+            >
+              Low (&lt;10k/mo)
+            </button>
+            <button
+              onClick={() => setSelectedScale('medium')}
+              className={`px-3 py-1 rounded-full text-xs font-medium transition ${
+                selectedScale === 'medium'
+                  ? 'bg-blue-600/30 text-blue-300 border border-blue-500/50'
+                  : 'bg-white/5 text-gray-400 hover:text-white border border-transparent'
+              }`}
+            >
+              Medium (~100k/mo)
+            </button>
+            <button
+              onClick={() => setSelectedScale('high')}
+              className={`px-3 py-1 rounded-full text-xs font-medium transition ${
+                selectedScale === 'high'
+                  ? 'bg-blue-600/30 text-blue-300 border border-blue-500/50'
+                  : 'bg-white/5 text-gray-400 hover:text-white border border-transparent'
+              }`}
+            >
+              High (&gt;1M/mo)
+            </button>
+
+            <button
+              onClick={handleExportCsv}
+              title="Export CSV"
+              className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/5 ml-2 transition"
+            >
+              <Download className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
-        {/* Paper's Multi-Variable Formula Card */}
-        <div className="bg-slate-800/80 rounded-xl p-4 border border-slate-700/80 mb-6 font-mono">
-          <div className="text-xs text-slate-400 uppercase tracking-wider mb-1 font-sans font-semibold">
-            Mathematical Cost Function:
-          </div>
-          <div className="text-base text-emerald-300 font-bold tracking-wide">
-            {data.pricingFormula}
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-700/60 text-[11px] text-slate-300 font-sans">
-            <div><span className="font-mono text-emerald-400 font-bold">N_i × R_i:</span> {data.formulaVariables.N_i}</div>
-            <div><span className="font-mono text-emerald-400 font-bold">V_out × R_bw:</span> {data.formulaVariables.V_out}</div>
-            <div><span className="font-mono text-emerald-400 font-bold">C_base:</span> {data.formulaVariables.C_base}</div>
-          </div>
-        </div>
-
-        {/* Traffic Tier Toggle */}
-        <div className="flex flex-wrap gap-2">
-          {(['low', 'medium', 'high'] as TrafficTier[]).map((tier) => {
-            const isSelected = selectedTier === tier;
-            const tData = data.tierEstimates[tier];
-            return (
-              <button
-                key={tier}
-                onClick={() => setSelectedTier(tier)}
-                className={`flex-1 min-w-[200px] p-4 rounded-xl border text-left transition ${
-                  isSelected
-                    ? 'bg-indigo-600/90 border-indigo-400 shadow-md text-white'
-                    : 'bg-slate-800/60 border-slate-700/70 text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-bold uppercase tracking-wider">
-                    {tData.label}
-                  </span>
-                  <span className="text-base font-extrabold text-emerald-300">
-                    ${tData.totalMonthlyCost.toFixed(2)}/mo
-                  </span>
-                </div>
-                <div className="text-xs text-slate-300/80">
-                  MAU Range: {tData.mauRange}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Active Tier Cost Breakdown */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide block mb-1">
-            Compute Cluster
-          </span>
-          <div className="text-2xl font-bold text-slate-900 dark:text-white">
-            ${activeTierData.computeCost.toFixed(2)}
-          </div>
-          <span className="text-[11px] text-slate-500">Containers / Fargate Tasks</span>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide block mb-1">
-            Managed Database
-          </span>
-          <div className="text-2xl font-bold text-slate-900 dark:text-white">
-            ${activeTierData.databaseCost.toFixed(2)}
-          </div>
-          <span className="text-[11px] text-slate-500">PostgreSQL Multi-AZ Nodes</span>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide block mb-1">
-            In-Memory Caching
-          </span>
-          <div className="text-2xl font-bold text-slate-900 dark:text-white">
-            ${activeTierData.cacheCost.toFixed(2)}
-          </div>
-          <span className="text-[11px] text-slate-500">Redis Clustered Instances</span>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide block mb-1">
-            Bandwidth & S3
-          </span>
-          <div className="text-2xl font-bold text-slate-900 dark:text-white">
-            ${(activeTierData.bandwidthCost + activeTierData.storageAndOtherCost).toFixed(2)}
-          </div>
-          <span className="text-[11px] text-slate-500">CDN Egress & Fixed ALB/NAT</span>
-        </div>
-      </div>
-
-      {/* Itemized Line Items Table */}
-      {activeTierData.items && activeTierData.items.length > 0 && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-          <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700/80">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-              Itemized Cloud Resource Breakdown ({activeTierData.label})
-            </h3>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold border-b border-slate-200 dark:border-slate-700">
-                <tr>
-                  <th className="py-2.5 px-4">Resource Category</th>
-                  <th className="py-2.5 px-4">Cloud Service Specification</th>
-                  <th className="py-2.5 px-4">Estimated Usage</th>
-                  <th className="py-2.5 px-4">Unit Rate</th>
-                  <th className="py-2.5 px-4 text-right">Monthly (USD)</th>
-                  <th className="py-2.5 px-4 text-right">Annual (USD)</th>
+        {/* 2-Column Layout matching Box 5 */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          {/* Left Table (7 cols) */}
+          <div className="lg:col-span-7 overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr
+                  style={{
+                    borderBottom: '1px solid var(--border-primary)',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  <th className="py-2.5 px-3 font-semibold text-[11px]">Component</th>
+                  <th className="py-2.5 px-3 font-semibold text-[11px]">Service</th>
+                  <th className="py-2.5 px-3 font-semibold text-[11px] text-right">Estimated Cost (Monthly)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {activeTierData.items.map((item, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="py-2.5 px-4 font-semibold text-slate-900 dark:text-white">{item.resource}</td>
-                    <td className="py-2.5 px-4 font-mono text-slate-600 dark:text-slate-300">{item.serviceName}</td>
-                    <td className="py-2.5 px-4 text-slate-500">{item.quantity}</td>
-                    <td className="py-2.5 px-4 font-mono text-slate-500">{item.unitCost}</td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                      ${item.monthlyCost.toFixed(2)}
-                    </td>
-                    <td className="py-2.5 px-4 text-right font-mono text-slate-500">
-                      ${item.annualCost.toFixed(2)}
-                    </td>
-                  </tr>
-                ))}
+              <tbody>
+                {current.items.map((item, idx) => {
+                  const Icon = item.icon;
+                  return (
+                    <tr
+                      key={item.component}
+                      className="hover:bg-white/[0.02] transition"
+                      style={{
+                        borderBottom: idx === current.items.length - 1 ? 'none' : '1px solid rgba(255, 255, 255, 0.04)',
+                      }}
+                    >
+                      <td className="py-3 px-3 font-medium text-white flex items-center gap-2">
+                        <Icon className="w-3.5 h-3.5 text-gray-400" />
+                        <span>{item.component}</span>
+                      </td>
+                      <td className="py-3 px-3 text-gray-300 font-mono text-[11px]">
+                        {item.service}
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono font-semibold text-white whitespace-nowrap">
+                        ${item.cost.toFixed(2)} {item.note && <span className="text-[10px] text-gray-500 font-normal">{item.note}</span>}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
-          </div>
-        </div>
-      )}
 
-      {/* Multi-Cloud Provider Comparison */}
-      <div>
-        <div className="flex items-center gap-2 mb-4">
-          <Cloud className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
-            Multi-Cloud Provider Comparison (AWS vs GCP vs Azure)
-          </h3>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {data.providerComparison.map((prov, idx) => (
-            <div 
-              key={idx}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm flex flex-col justify-between"
+            {/* Total Estimated Cost */}
+            <div
+              className="mt-4 pt-4 flex items-center justify-between px-3"
+              style={{ borderTop: '1px solid var(--border-primary)' }}
             >
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <h4 className="font-bold text-slate-900 dark:text-white text-base">
-                    {prov.providerName}
-                  </h4>
-                  <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                    ~${prov.estimatedMonthlyCost.toFixed(2)}/mo
-                  </span>
-                </div>
-                <div className="space-y-2 mb-4 text-xs">
-                  <div>
-                    <span className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Architectural Strengths:</span>
-                    <ul className="space-y-1 text-slate-600 dark:text-slate-400 pl-4 list-disc">
-                      {prov.pros.map((p, pIdx) => <li key={pIdx}>{p}</li>)}
-                    </ul>
-                  </div>
-                  <div>
-                    <span className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">Considerations:</span>
-                    <ul className="space-y-1 text-slate-500 pl-4 list-disc">
-                      {prov.cons.map((c, cIdx) => <li key={cIdx}>{c}</li>)}
-                    </ul>
-                  </div>
-                </div>
+              <span className="text-xs font-semibold text-gray-300 uppercase tracking-wider">
+                Total Estimated Cost
+              </span>
+              <span className="text-lg font-bold font-mono text-emerald-400">
+                ${current.total.toFixed(2)} <span className="text-xs font-normal text-gray-400">/ month</span>
+              </span>
+            </div>
+          </div>
+
+          {/* Right Donut Chart & Breakdown (5 cols) */}
+          <div className="lg:col-span-5 flex flex-col items-center justify-center p-4 rounded-xl"
+            style={{
+              background: 'var(--bg-input)',
+              border: '1px solid var(--border-primary)',
+            }}
+          >
+            <div className="text-xs font-bold uppercase tracking-wider text-gray-300 mb-3 self-start">
+              Cost Breakdown
+            </div>
+
+            {/* Circular Donut Graphic */}
+            <div className="relative w-44 h-44 flex items-center justify-center my-2">
+              <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                {/* Background Ring */}
+                <circle cx="50" cy="50" r="38" stroke="rgba(255,255,255,0.06)" strokeWidth="12" fill="transparent" />
+
+                {/* Segment 1: API Server (blue) */}
+                <circle
+                  cx="50" cy="50" r="38"
+                  stroke="#3b82f6" strokeWidth="12" fill="transparent"
+                  strokeDasharray="98 140" strokeDashoffset="0"
+                />
+                {/* Segment 2: Database (green) */}
+                <circle
+                  cx="50" cy="50" r="38"
+                  stroke="#10b981" strokeWidth="12" fill="transparent"
+                  strokeDasharray="112 126" strokeDashoffset="-98"
+                />
+                {/* Segment 3: Storage (amber) */}
+                <circle
+                  cx="50" cy="50" r="38"
+                  stroke="#f59e0b" strokeWidth="12" fill="transparent"
+                  strokeDasharray="23 215" strokeDashoffset="-210"
+                />
+              </svg>
+
+              {/* Center Price Tag */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span className="text-lg font-extrabold text-white font-mono">
+                  ${current.total.toFixed(2)}
+                </span>
+                <span className="text-[10px] text-gray-400">/month</span>
               </div>
             </div>
-          ))}
-        </div>
-      </div>
 
-      {/* Optimization Strategies & Assumptions */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
-          <h4 className="text-sm font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-emerald-500" />
-            FinOps Cost Optimization Strategies
-          </h4>
-          <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
-            {data.costSavingStrategies.map((strat, idx) => (
-              <li key={idx} className="flex items-start gap-2">
-                <span className="text-emerald-500 font-bold">•</span>
-                <span>{strat}</span>
-              </li>
-            ))}
-          </ul>
+            {/* Legend with percentages */}
+            <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 mt-3 text-[11px] w-full px-2">
+              {current.donut.map((d) => (
+                <div key={d.label} className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ background: d.color }} />
+                    <span className="text-gray-300">{d.label}</span>
+                  </div>
+                  <span className="text-gray-400 font-mono">{d.pct}%</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
-          <h4 className="text-sm font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-            <HelpCircle className="w-4 h-4 text-amber-500" />
-            Pricing Assumptions & Transparency Notes
-          </h4>
-          <ul className="space-y-2 text-xs text-slate-500 dark:text-slate-400">
-            {data.pricingAssumptions.map((assump, idx) => (
-              <li key={idx} className="flex items-start gap-2">
-                <span className="text-amber-500 font-bold">•</span>
-                <span>{assump}</span>
-              </li>
-            ))}
-          </ul>
+        {/* Bottom Optimization Tip matching Box 5 */}
+        <div
+          className="rounded-xl p-3.5 flex items-center gap-3 text-xs"
+          style={{
+            background: 'rgba(59, 130, 246, 0.08)',
+            border: '1px solid rgba(59, 130, 246, 0.25)',
+            color: '#93c5fd',
+          }}
+        >
+          <Lightbulb className="w-4 h-4 text-blue-400 shrink-0" />
+          <span>
+            <strong className="text-blue-300">Optimization Tip:</strong> Use Cloudflare CDN to cache assets and save up to 43% on bandwidth costs.
+          </span>
         </div>
       </div>
     </div>

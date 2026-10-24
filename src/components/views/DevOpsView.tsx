@@ -2,7 +2,21 @@
 
 import React, { useState } from 'react';
 import { DevOpsSpec } from '@/types/blueprint';
-import { Container, Terminal, Copy, Check, Download, Activity, RotateCcw, KeyRound } from 'lucide-react';
+import {
+  Container,
+  Server,
+  Activity,
+  CheckCircle2,
+  Copy,
+  Check,
+  Download,
+  Terminal,
+  Clock,
+  ArrowRight,
+  GitBranch,
+  ShieldCheck,
+  Play
+} from 'lucide-react';
 import { downloadBlob } from '@/lib/exportUtils';
 
 interface DevOpsViewProps {
@@ -10,198 +24,220 @@ interface DevOpsViewProps {
 }
 
 export default function DevOpsView({ data }: DevOpsViewProps) {
-  const [activeTab, setActiveTab] = useState<'docker' | 'compose' | 'k8s' | 'cicd'>('docker');
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [environment, setEnvironment] = useState<'dev' | 'staging' | 'prod'>('prod');
+  const [activeCodeTab, setActiveCodeTab] = useState<'docker' | 'k8s' | 'compose' | 'cicd'>('docker');
+  const [copied, setCopied] = useState<boolean>(false);
 
-  const handleCopy = (content: string, key: string) => {
-    navigator.clipboard.writeText(content);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 2000);
+  const handleCopyCode = (code: string) => {
+    navigator.clipboard.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
-  const getActiveCode = () => {
-    switch (activeTab) {
-      case 'docker': return { title: 'Dockerfile (Multi-Stage Production)', code: data.dockerfile, filename: 'Dockerfile' };
-      case 'compose': return { title: 'docker-compose.yml (Local Cluster)', code: data.dockerCompose, filename: 'docker-compose.yml' };
-      case 'k8s': return { title: 'Kubernetes Manifests (Deployment & Service)', code: data.kubernetesManifest, filename: 'k8s-manifests.yaml' };
-      case 'cicd': return { title: 'GitHub Actions Workflow (.github/workflows/deploy.yml)', code: data.ciCdPipeline, filename: 'github-ci.yml' };
+  const getCodeContent = () => {
+    switch (activeCodeTab) {
+      case 'docker':
+        return { title: 'Dockerfile (Multi-Stage Production)', code: data.dockerfile, filename: 'Dockerfile' };
+      case 'k8s':
+        return { title: 'Kubernetes Deployment & Service Manifests', code: data.kubernetesManifest, filename: 'k8s-deployment.yaml' };
+      case 'compose':
+        return { title: 'docker-compose.yml (Local Full-Stack Cluster)', code: data.dockerCompose, filename: 'docker-compose.yml' };
+      case 'cicd':
+        return { title: 'GitHub Actions Production CI/CD Pipeline', code: data.ciCdPipeline, filename: 'deploy.yml' };
     }
   };
 
-  const currentCode = getActiveCode();
+  const activeCode = getCodeContent();
+
+  const pipelineSteps = [
+    { num: 1, name: 'Build', tasks: ['Install dependencies', 'Run tests'] },
+    { num: 2, name: 'Docker', tasks: ['Build image', 'Push to registry'] },
+    { num: 3, name: 'Deploy', tasks: ['Deploy to ECS', 'Health check'] },
+    { num: 4, name: 'Monitor', tasks: ['Logs', 'Metrics', 'Alerts'] }
+  ];
 
   return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* Overview Banner */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-3">
+    <div className="space-y-6 animate-fadeIn">
+      {/* Main Container matching Box 6 */}
+      <div
+        className="rounded-2xl p-6 space-y-6"
+        style={{
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border-primary)',
+          boxShadow: 'var(--shadow-card)',
+        }}
+      >
+        {/* Header with Environment Switcher */}
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-2" style={{ borderBottom: '1px solid var(--border-primary)' }}>
           <div className="flex items-center gap-2">
-            <Container className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-              DevOps Infrastructure & Containerization Engine
-            </h2>
-          </div>
-          <span className="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-            Docker • Kubernetes • CI/CD
-          </span>
-        </div>
-        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-          {data.summary}
-        </p>
-      </div>
-
-      {/* Code Manifests Viewer */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
-        {/* Navigation Tabs */}
-        <div className="flex items-center justify-between px-6 py-3 bg-slate-800/90 border-b border-slate-700 flex-wrap gap-2">
-          <div className="flex gap-2">
-            {[
-              { id: 'docker', label: 'Dockerfile' },
-              { id: 'compose', label: 'docker-compose.yml' },
-              { id: 'k8s', label: 'Kubernetes (K8s)' },
-              { id: 'cicd', label: 'GitHub CI/CD' }
-            ].map((tab) => (
+            <span className="text-xs text-gray-400">Deployment:</span>
+            <div
+              className="p-0.5 rounded-lg flex items-center"
+              style={{
+                background: 'var(--bg-input)',
+                border: '1px solid var(--border-primary)',
+              }}
+            >
               <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition ${
-                  activeTab === tab.id
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-300 hover:bg-slate-700'
+                onClick={() => setEnvironment('dev')}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition ${
+                  environment === 'dev'
+                    ? 'bg-blue-600/30 text-blue-400 font-bold border border-blue-500/40'
+                    : 'text-gray-400 hover:text-white'
                 }`}
               >
-                {tab.label}
+                Development
               </button>
-            ))}
+              <button
+                onClick={() => setEnvironment('staging')}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition ${
+                  environment === 'staging'
+                    ? 'bg-blue-600/30 text-blue-400 font-bold border border-blue-500/40'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                Staging
+              </button>
+              <button
+                onClick={() => setEnvironment('prod')}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition ${
+                  environment === 'prod'
+                    ? 'bg-blue-600/30 text-blue-400 font-bold border border-blue-500/40'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                Production (Active)
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => handleCopy(currentCode.code, activeTab)}
-              className="flex items-center gap-1 px-3 py-1 text-xs font-medium rounded-lg text-slate-200 bg-slate-700 hover:bg-slate-600 transition"
-            >
-              {copiedKey === activeTab ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedKey === activeTab ? 'Copied' : 'Copy'}</span>
-            </button>
-            <button
-              onClick={() => downloadBlob(currentCode.code, currentCode.filename)}
-              className="flex items-center gap-1 px-3 py-1 text-xs font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 transition"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download</span>
-            </button>
+          {/* Quick Info Badges */}
+          <div className="flex items-center gap-3 text-xs">
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600/10 border border-emerald-500/30 text-emerald-400">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="font-medium">All systems operational</span>
+            </div>
+            <div className="text-gray-400 text-[11px] font-mono">
+              Last Deployment: <span className="text-gray-300">2 mins ago by dheeraj</span>
+            </div>
           </div>
         </div>
 
-        {/* Code Viewport */}
-        <div className="p-6 overflow-x-auto max-h-[450px] font-mono text-xs text-indigo-200 leading-relaxed bg-slate-950/80">
-          <pre>{currentCode.code}</pre>
-        </div>
-      </div>
+        {/* Deployment Pipeline Stepper matching Box 6 */}
+        <div className="space-y-3">
+          <h3 className="text-xs font-bold tracking-wider uppercase text-gray-300">
+            DEPLOYMENT PIPELINE
+          </h3>
 
-      {/* Environment Variables & Secrets */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <KeyRound className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-            <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-              Environment Variables Configuration (.env.example)
-            </h3>
-          </div>
-          <button
-            onClick={() => {
-              const envContent = data.environmentVariables
-                .map(e => `# ${e.description}\n${e.key}=${e.sampleValue}`)
-                .join('\n\n');
-              downloadBlob(envContent, '.env.example');
-            }}
-            className="flex items-center gap-1 px-3 py-1 text-xs font-medium rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-800 border border-indigo-200 dark:border-indigo-800"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Download .env.example</span>
-          </button>
-        </div>
-
-        <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold border-b border-slate-200 dark:border-slate-700">
-              <tr>
-                <th className="py-2.5 px-3">Variable Key</th>
-                <th className="py-2.5 px-3">Required</th>
-                <th className="py-2.5 px-3">Scope</th>
-                <th className="py-2.5 px-3">Sample Value</th>
-                <th className="py-2.5 px-3">Description</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {data.environmentVariables.map((ev, idx) => (
-                <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                  <td className="py-2 px-3 font-mono font-bold text-slate-900 dark:text-white">{ev.key}</td>
-                  <td className="py-2 px-3">{ev.required ? <span className="text-rose-500 font-bold">Yes</span> : 'Optional'}</td>
-                  <td className="py-2 px-3">
-                    <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] uppercase font-semibold text-slate-500">
-                      {ev.environment}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {pipelineSteps.map((step, idx) => (
+              <div
+                key={step.num}
+                className="rounded-xl p-4 flex flex-col justify-between relative overflow-hidden"
+                style={{
+                  background: 'var(--bg-input)',
+                  border: '1px solid var(--border-primary)',
+                }}
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold font-mono text-white"
+                      style={{
+                        background: 'linear-gradient(135deg, #3b82f6, #6366f1)',
+                      }}
+                    >
+                      {step.num}
                     </span>
-                  </td>
-                  <td className="py-2 px-3 font-mono text-slate-500">{ev.sampleValue}</td>
-                  <td className="py-2 px-3 text-slate-600 dark:text-slate-400">{ev.description}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                    <span className="font-bold text-xs text-white">
+                      {step.name}
+                    </span>
+                  </div>
 
-      {/* Monitoring & Disaster Recovery */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
-          <div className="flex items-center gap-2 mb-3">
-            <Activity className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-            <h4 className="text-base font-semibold text-slate-900 dark:text-white">
-              Observability & Telemetry Stack
-            </h4>
-          </div>
-          <div className="space-y-3">
-            {data.monitoringStack.map((mon, idx) => (
-              <div key={idx} className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg border border-slate-100 dark:border-slate-700/60 text-xs">
-                <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white mb-1">
-                  <span>{mon.tool}</span>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                 </div>
-                <p className="text-slate-600 dark:text-slate-300 mb-1.5">{mon.purpose}</p>
-                <div className="text-[11px] font-mono text-indigo-600 dark:text-indigo-400">
-                  Metrics: {mon.metricsTracked.join(', ')}
+
+                <div className="space-y-1">
+                  {step.tasks.map((task, tIdx) => (
+                    <div key={tIdx} className="text-[11px] text-gray-400 flex items-center gap-1.5">
+                      <span className="w-1 h-1 rounded-full bg-blue-400 shrink-0" />
+                      <span>{task}</span>
+                    </div>
+                  ))}
                 </div>
+
+                {idx < 3 && (
+                  <div className="hidden lg:block absolute -right-2 top-1/2 -translate-y-1/2 z-10 text-gray-600">
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </div>
+                )}
               </div>
             ))}
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
-          <div className="flex items-center gap-2 mb-3">
-            <RotateCcw className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-            <h4 className="text-base font-semibold text-slate-900 dark:text-white">
-              Disaster Recovery & Rollback Procedure
-            </h4>
+        {/* Code Manifests Viewer */}
+        <div className="space-y-3 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Tabs */}
+            <div className="flex items-center gap-1.5">
+              {[
+                { id: 'docker', label: 'Dockerfile' },
+                { id: 'k8s', label: 'Kubernetes' },
+                { id: 'compose', label: 'docker-compose.yml' },
+                { id: 'cicd', label: 'GitHub CI/CD' }
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveCodeTab(tab.id as any)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                    activeCodeTab === tab.id
+                      ? 'bg-blue-600/20 text-blue-400 font-semibold border border-blue-500/40'
+                      : 'text-gray-400 hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => handleCopyCode(activeCode.code)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition text-gray-300 hover:text-white"
+                style={{
+                  background: 'var(--bg-input)',
+                  border: '1px solid var(--border-primary)',
+                }}
+              >
+                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copied ? 'Copied' : 'Copy'}</span>
+              </button>
+              <button
+                onClick={() => downloadBlob(activeCode.code, activeCode.filename)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white transition"
+                style={{
+                  background: 'linear-gradient(135deg, #3b82f6, #6366f1)',
+                }}
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Download</span>
+              </button>
+            </div>
           </div>
-          <div className="space-y-3 text-xs">
-            <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg">
-              <span className="font-semibold text-slate-700 dark:text-slate-300 block mb-0.5">Snapshot Frequency:</span>
-              <p className="text-slate-600 dark:text-slate-400">{data.backupAndRollbackStrategy.backupFrequency}</p>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg">
-                <span className="font-semibold text-slate-700 dark:text-slate-300 block mb-0.5">RPO:</span>
-                <span className="font-mono text-indigo-600 dark:text-indigo-400 font-bold">{data.backupAndRollbackStrategy.rpo}</span>
-              </div>
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg">
-                <span className="font-semibold text-slate-700 dark:text-slate-300 block mb-0.5">RTO:</span>
-                <span className="font-mono text-indigo-600 dark:text-indigo-400 font-bold">{data.backupAndRollbackStrategy.rto}</span>
-              </div>
-            </div>
-            <div className="p-3 bg-slate-950 text-indigo-200 rounded-lg font-mono">
-              <span className="text-slate-400 block text-[11px] font-sans mb-1">Rollback CLI Command:</span>
-              {data.backupAndRollbackStrategy.rollbackProcedure}
-            </div>
+
+          {/* Code Body */}
+          <div
+            className="rounded-xl p-4 font-mono text-xs overflow-x-auto max-h-[380px]"
+            style={{
+              background: 'var(--bg-input)',
+              border: '1px solid var(--border-primary)',
+              color: '#93c5fd',
+              lineHeight: '1.65',
+            }}
+          >
+            <pre>{activeCode.code}</pre>
           </div>
         </div>
       </div>

@@ -38,9 +38,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased dark`}
     >
-      <body className="min-h-full flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      <body
+        className="min-h-full flex flex-col"
+        style={{ background: 'var(--bg-primary)', color: 'var(--text-primary)' }}
+      >
         {children}
       </body>
     </html>

@@ -1,5 +1,6 @@
 import { ZenithBlueprint, ArchitectureStyle } from '@/types/blueprint';
 import { HOSTEL_BLUEPRINT } from '@/data/domainPresets';
+import { RESTAURANT_BLUEPRINT } from '@/data/restaurantBlueprint';
 import { ECOMMERCE_BLUEPRINT } from '@/data/otherPresets';
 
 // Create additional dedicated high-fidelity vertical blueprints
@@ -293,6 +294,17 @@ export function generateDeterministicBlueprint(prompt: string, presetId?: string
   const normalized = (prompt + ' ' + (presetId || '')).toLowerCase();
 
   // Check if it matches existing rich presets
+  if (presetId === 'restaurant-app' || normalized.includes('restaurant') || normalized.includes('table booking') || normalized.includes('live ordering') || normalized.includes('food')) {
+    return {
+      ...RESTAURANT_BLUEPRINT,
+      metadata: {
+        ...RESTAURANT_BLUEPRINT.metadata,
+        ideaPrompt: prompt || RESTAURANT_BLUEPRINT.metadata.ideaPrompt,
+        createdAt: new Date().toISOString()
+      }
+    };
+  }
+
   if (presetId === 'hostel-mgmt' || normalized.includes('hostel') || normalized.includes('student registration') || normalized.includes('warden')) {
     return {
       ...HOSTEL_BLUEPRINT,

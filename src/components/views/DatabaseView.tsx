@@ -1,9 +1,22 @@
 'use client';
 
 import React, { useState } from 'react';
-import { DatabaseSpec } from '@/types/blueprint';
+import { DatabaseSpec, TableDefinition } from '@/types/blueprint';
 import MermaidViewer from '@/components/MermaidViewer';
-import { Database, Key, Table2, Copy, Check, Download, FileCode, Search } from 'lucide-react';
+import {
+  Copy,
+  Check,
+  Download,
+  Share2,
+  Table as TableIcon,
+  ShoppingCart,
+  Bell,
+  Database,
+  Layers,
+  ArrowRightLeft,
+  Search,
+  ExternalLink
+} from 'lucide-react';
 import { downloadBlob } from '@/lib/exportUtils';
 
 interface DatabaseViewProps {
@@ -12,8 +25,8 @@ interface DatabaseViewProps {
 
 export default function DatabaseView({ data }: DatabaseViewProps) {
   const [copiedSql, setCopiedSql] = useState<boolean>(false);
-  const [selectedTable, setSelectedTable] = useState<string>(data.tables[0]?.name || '');
-  const [searchTable, setSearchTable] = useState<string>('');
+  const [showErDiagram, setShowErDiagram] = useState<boolean>(false);
+  const [activeTableTab, setActiveTableTab] = useState<'primary' | 'all' | 'ddl'>('primary');
 
   const handleCopySql = () => {
     navigator.clipboard.writeText(data.rawSqlDDL);
@@ -21,222 +34,393 @@ export default function DatabaseView({ data }: DatabaseViewProps) {
     setTimeout(() => setCopiedSql(false), 2000);
   };
 
-  const handleDownloadSql = () => {
-    downloadBlob(data.rawSqlDDL, 'schema.sql', 'application/sql');
+  const handleExportErDiagram = () => {
+    setShowErDiagram(true);
   };
 
-  const filteredTables = data.tables.filter(t => 
-    t.name.toLowerCase().includes(searchTable.toLowerCase()) ||
-    t.description.toLowerCase().includes(searchTable.toLowerCase())
-  );
+  // Find primary tables (e.g. users and orders)
+  const usersTable = data.tables.find(t => t.name.toLowerCase() === 'users') || data.tables[0];
+  const ordersTable = data.tables.find(t => t.name.toLowerCase() === 'orders') || data.tables[1] || data.tables[0];
+  const otherTables = data.tables.filter(t => t.name !== usersTable?.name && t.name !== ordersTable?.name);
 
-  const activeTableData = data.tables.find(t => t.name === selectedTable) || data.tables[0];
+  // Redis keys (default fallback to restaurant keys if empty)
+  const redisKeys = (data.redisCacheKeys && data.redisCacheKeys.length > 0) ? data.redisCacheKeys : [
+    {
+      key: 'active_table_sessions:{table_id}',
+      ttl: 'TTL: 2 Hours',
+      description: 'Stores real-time basket data for active table sessions',
+      type: 'session' as const,
+      icon: 'cart'
+    },
+    {
+      key: 'live_order_queue',
+      ttl: 'No Expiry',
+      description: 'Redis Pub/Sub channel for kitchen display updates',
+      type: 'pubsub' as const,
+      icon: 'bell'
+    }
+  ];
+
+  const renderTableSchemaCard = (table: TableDefinition) => {
+    if (!table) return null;
+
+    return (
+      <div
+        key={table.name}
+        className="rounded-xl overflow-hidden flex flex-col"
+        style={{
+          background: 'var(--bg-input)',
+          border: '1px solid var(--border-primary)',
+        }}
+      >
+        {/* Table Title Bar */}
+        <div
+          className="px-4 py-2.5 text-xs font-mono font-bold tracking-wider uppercase flex items-center justify-between"
+          style={{
+            borderBottom: '1px solid var(--border-primary)',
+            background: 'rgba(255, 255, 255, 0.02)',
+            color: 'var(--text-accent)',
+          }}
+        >
+          <span>TABLE: {table.name}</span>
+          <span className="text-[10px] text-gray-500 font-sans normal-case">
+            {table.columns.length} columns
+          </span>
+        </div>
+
+        {/* Column Table */}
+        <div className="overflow-x-auto flex-1">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr
+                style={{
+                  borderBottom: '1px solid var(--border-primary)',
+                  background: 'rgba(255, 255, 255, 0.01)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <th className="py-2 px-3.5 font-semibold text-[11px]">Column</th>
+                <th className="py-2 px-3 font-semibold text-[11px]">Type</th>
+                <th className="py-2 px-3 font-semibold text-[11px]">Constraints</th>
+                <th className="py-2 px-3.5 font-semibold text-[11px]">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              {table.columns.map((col, idx) => {
+                const isPK = col.isPrimary || col.name.includes('(PK)') || col.name.toLowerCase() === 'id';
+                const isFK = col.isForeign || col.name.includes('(FK)') || col.name.includes('_id');
+
+                let constraintsStr = '';
+                if (isPK) constraintsStr = 'PRIMARY KEY';
+                else if (isFK) constraintsStr = 'FOREIGN KEY';
+                else if (!col.isNullable && col.defaultValue) constraintsStr = `NOT NULL, ${col.defaultValue}`;
+                else if (!col.isNullable) constraintsStr = 'NOT NULL';
+                else if (col.defaultValue) constraintsStr = col.defaultValue;
+                else constraintsStr = 'NULL';
+
+                return (
+                  <tr
+                    key={col.name + idx}
+                    className="transition-colors hover:bg-white/[0.02]"
+                    style={{
+                      borderBottom: idx === table.columns.length - 1 ? 'none' : '1px solid rgba(255, 255, 255, 0.04)',
+                    }}
+                  >
+                    {/* Column Name */}
+                    <td className="py-2.5 px-3.5 font-mono text-[12px] whitespace-nowrap">
+                      {isPK ? (
+                        <span style={{ color: 'var(--accent-green)', fontWeight: 600 }}>
+                          {col.name.includes('(PK)') ? col.name : `${col.name} (PK)`}
+                        </span>
+                      ) : isFK ? (
+                        <span style={{ color: 'var(--accent-amber)', fontWeight: 600 }}>
+                          {col.name.includes('(FK)') ? col.name : `${col.name} (FK)`}
+                        </span>
+                      ) : (
+                        <span style={{ color: 'var(--text-primary)' }}>{col.name}</span>
+                      )}
+                    </td>
+
+                    {/* Data Type */}
+                    <td className="py-2.5 px-3 font-mono text-[11px] whitespace-nowrap">
+                      <span
+                        style={{
+                          color: col.type.toUpperCase().includes('UUID')
+                            ? 'var(--accent-green)'
+                            : col.type.toUpperCase().includes('INT')
+                            ? 'var(--code-number)'
+                            : 'var(--text-accent)',
+                        }}
+                      >
+                        {col.type}
+                      </span>
+                    </td>
+
+                    {/* Constraints */}
+                    <td className="py-2.5 px-3 font-mono text-[11px] whitespace-nowrap">
+                      {isPK ? (
+                        <span style={{ color: 'var(--text-secondary)' }}>PRIMARY KEY</span>
+                      ) : isFK ? (
+                        <span style={{ color: 'var(--accent-amber)', fontWeight: 600 }}>FOREIGN KEY</span>
+                      ) : (
+                        <span style={{ color: 'var(--text-muted)' }}>{constraintsStr}</span>
+                      )}
+                    </td>
+
+                    {/* Description */}
+                    <td className="py-2.5 px-3.5 text-[11px] text-gray-400">
+                      {col.description || (isFK ? `Reference to ${col.references || 'parent table'}` : '—')}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  };
 
   return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* Overview Banner */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-100 dark:border-slate-800">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Database className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                Relational Database Design & ERD
+    <div className="space-y-6 animate-fadeIn">
+      {/* Main Container Card matching Image 1 */}
+      <div
+        className="rounded-2xl p-6 space-y-6"
+        style={{
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border-primary)',
+          boxShadow: 'var(--shadow-card)',
+        }}
+      >
+        {/* PostgreSQL Relational Schemas Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-2">
+          <div className="flex items-center gap-3">
+            <div
+              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+              style={{
+                background: 'rgba(59, 130, 246, 0.15)',
+                border: '1px solid rgba(59, 130, 246, 0.3)',
+                color: '#60a5fa',
+              }}
+            >
+              <Database className="w-5 h-5 text-blue-400" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold tracking-wide uppercase" style={{ color: 'var(--text-primary)' }}>
+                {data.engine.toUpperCase()} RELATIONAL SCHEMAS
               </h2>
+              <p className="text-xs text-gray-400">
+                Normalized 3NF Data Models with UUID Primary Keys & Relational Constraints
+              </p>
             </div>
-            <p className="text-xs text-slate-500">
-              Normalized schema, constraints, relational keys, and production DDL
-            </p>
           </div>
+
+          {/* Navigation view tabs */}
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400 font-medium">Engine:</span>
-            <span className="px-3 py-1 text-xs font-bold rounded-full bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-              {data.engine}
-            </span>
-            <span className="px-3 py-1 text-xs font-semibold rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-              {data.normalizationLevel}
-            </span>
+            <button
+              onClick={() => setActiveTableTab('primary')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                activeTableTab === 'primary'
+                  ? 'bg-blue-600/20 text-blue-400 border border-blue-500/40'
+                  : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              Primary Tables
+            </button>
+            <button
+              onClick={() => setActiveTableTab('all')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                activeTableTab === 'all'
+                  ? 'bg-blue-600/20 text-blue-400 border border-blue-500/40'
+                  : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              All Tables ({data.tables.length})
+            </button>
+            <button
+              onClick={() => setShowErDiagram(!showErDiagram)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
+                showErDiagram
+                  ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/40'
+                  : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              ER Diagram
+            </button>
           </div>
         </div>
 
-        <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
-          {data.summary}
-        </p>
+        {/* Side-by-Side Tables Grid (users and orders) */}
+        {activeTableTab === 'primary' && (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+            {renderTableSchemaCard(usersTable)}
+            {renderTableSchemaCard(ordersTable)}
+          </div>
+        )}
 
-        {/* Visual Mermaid ERD */}
-        <MermaidViewer chart={data.diagramMermaid} title="Entity-Relationship Diagram (ERD)" />
-      </div>
+        {/* All Tables Grid */}
+        {activeTableTab === 'all' && (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+            {data.tables.map(table => renderTableSchemaCard(table))}
+          </div>
+        )}
 
-      {/* Interactive Table Explorer */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Table2 className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
-              Data Dictionary & Schema Catalog
+        {/* Section: REDIS IN-MEMORY CACHE KEYS */}
+        <div className="pt-4 space-y-3" style={{ borderTop: '1px solid var(--border-primary)' }}>
+          <div className="flex items-center gap-2.5">
+            <div
+              className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+              style={{
+                background: 'rgba(239, 68, 68, 0.15)',
+                border: '1px solid rgba(239, 68, 68, 0.3)',
+                color: '#f87171',
+              }}
+            >
+              <Database className="w-4 h-4 text-red-400" />
+            </div>
+            <h3 className="text-xs font-bold tracking-wider uppercase" style={{ color: 'var(--text-primary)' }}>
+              REDIS IN-MEMORY CACHE KEYS
             </h3>
           </div>
-          <div className="relative w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-            <input
-              type="text"
-              placeholder="Search tables..."
-              value={searchTable}
-              onChange={(e) => setSearchTable(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-            />
-          </div>
-        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Table List Sidebar */}
-          <div className="space-y-1.5 max-h-[450px] overflow-y-auto pr-1">
-            {filteredTables.map((t) => (
-              <button
-                key={t.name}
-                onClick={() => setSelectedTable(t.name)}
-                className={`w-full text-left p-3 rounded-xl border text-xs transition flex flex-col gap-1 ${
-                  selectedTable === t.name
-                    ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700 text-indigo-900 dark:text-indigo-200'
-                    : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                <div className="flex items-center justify-between font-mono font-bold">
-                  <span>{t.name}</span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border text-slate-500 font-sans">
-                    {t.columns.length} cols
-                  </span>
-                </div>
-                <span className="text-[11px] text-slate-500 line-clamp-1">
-                  {t.description}
-                </span>
-              </button>
-            ))}
-          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {redisKeys.map((item, idx) => {
+              const isCart = item.icon === 'cart' || item.key.includes('session');
+              const isBell = item.icon === 'bell' || item.key.includes('queue');
 
-          {/* Active Table Details */}
-          {activeTableData && (
-            <div className="lg:col-span-3 space-y-4">
-              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700/60 flex items-start justify-between">
-                <div>
-                  <h4 className="text-base font-bold font-mono text-slate-900 dark:text-white">
-                    {activeTableData.name}
-                  </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    {activeTableData.description}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {activeTableData.relationships?.map((rel, rIdx) => (
-                    <span key={rIdx} className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300">
-                      {rel.type} ➔ {rel.targetTable}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Columns Table */}
-              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold border-b border-slate-200 dark:border-slate-700">
-                    <tr>
-                      <th className="py-2.5 px-3">Column</th>
-                      <th className="py-2.5 px-3">Type</th>
-                      <th className="py-2.5 px-3">Attributes</th>
-                      <th className="py-2.5 px-3">Description</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-sans">
-                    {activeTableData.columns.map((col, cIdx) => (
-                      <tr key={cIdx} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                        <td className="py-2 px-3 font-mono font-medium text-slate-900 dark:text-white flex items-center gap-1.5">
-                          {col.isPrimary && (
-                            <span title="Primary Key">
-                              <Key className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                            </span>
-                          )}
-                          {col.isForeign && <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" title="Foreign Key" />}
-                          <span>{col.name}</span>
-                        </td>
-                        <td className="py-2 px-3 font-mono text-indigo-600 dark:text-indigo-400">
-                          {col.type}
-                        </td>
-                        <td className="py-2 px-3 space-x-1">
-                          {col.isPrimary && (
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                              PK
-                            </span>
-                          )}
-                          {col.isForeign && (
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
-                              FK {col.references ? `➔ ${col.references}` : ''}
-                            </span>
-                          )}
-                          {!col.isNullable && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
-                              NOT NULL
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-2 px-3 text-slate-500 dark:text-slate-400">
-                          {col.description}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Indexes */}
-              {activeTableData.indexes && activeTableData.indexes.length > 0 && (
-                <div className="p-3 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
-                    Configured Indexes:
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {activeTableData.indexes.map((idx, iIdx) => (
-                      <span key={iIdx} className="font-mono text-[11px] px-2 py-1 rounded bg-white dark:bg-slate-900 border text-slate-600 dark:text-slate-300">
-                        {idx.name} ({idx.columns.join(', ')}) [{idx.type}]
-                      </span>
-                    ))}
+              return (
+                <div
+                  key={item.key + idx}
+                  className="rounded-xl p-4 flex items-center justify-between gap-4 transition hover:border-gray-700"
+                  style={{
+                    background: 'var(--bg-input)',
+                    border: '1px solid var(--border-primary)',
+                  }}
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div
+                      className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+                      style={{
+                        background: isCart ? 'rgba(16, 185, 129, 0.12)' : 'rgba(168, 85, 247, 0.12)',
+                        border: isCart ? '1px solid rgba(16, 185, 129, 0.25)' : '1px solid rgba(168, 85, 247, 0.25)',
+                      }}
+                    >
+                      {isCart ? (
+                        <ShoppingCart className="w-5 h-5 text-emerald-400" />
+                      ) : (
+                        <Bell className="w-5 h-5 text-purple-400" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-mono text-xs font-semibold text-emerald-400 truncate">
+                        {item.key}
+                      </div>
+                      <div className="text-[11px] text-gray-400 mt-0.5 line-clamp-1">
+                        {item.description}
+                      </div>
+                    </div>
                   </div>
+
+                  <span
+                    className="text-[10px] font-mono font-medium px-2.5 py-1 rounded-md shrink-0"
+                    style={{
+                      background: isCart ? 'rgba(16, 185, 129, 0.1)' : 'rgba(168, 85, 247, 0.1)',
+                      border: isCart ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(168, 85, 247, 0.3)',
+                      color: isCart ? '#34d399' : '#c084fc',
+                    }}
+                  >
+                    {item.ttl.startsWith('TTL') ? item.ttl : `TTL: ${item.ttl}`}
+                  </span>
                 </div>
-              )}
-            </div>
-          )}
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Bottom Actions Row matching Image 1 */}
+        <div
+          className="pt-4 flex flex-wrap items-center gap-3"
+          style={{ borderTop: '1px solid var(--border-primary)' }}
+        >
+          <button
+            onClick={handleCopySql}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium transition"
+            style={{
+              background: 'rgba(255, 255, 255, 0.04)',
+              border: '1px solid var(--border-primary)',
+              color: 'var(--text-primary)',
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.04)'; }}
+          >
+            {copiedSql ? (
+              <>
+                <Check className="w-4 h-4 text-emerald-400" />
+                <span className="text-emerald-400 font-semibold">SQL DDL Copied!</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-4 h-4 text-gray-400" />
+                <span>Copy SQL DDL</span>
+              </>
+            )}
+          </button>
+
+          <button
+            onClick={handleExportErDiagram}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium transition"
+            style={{
+              background: 'rgba(255, 255, 255, 0.04)',
+              border: '1px solid var(--border-primary)',
+              color: 'var(--text-primary)',
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.04)'; }}
+          >
+            <ArrowRightLeft className="w-4 h-4 text-blue-400" />
+            <span>Export ER Diagram</span>
+          </button>
+
+          <button
+            onClick={() => downloadBlob(data.rawSqlDDL, 'schema.sql', 'application/sql')}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium ml-auto transition"
+            style={{
+              background: 'rgba(76, 110, 245, 0.1)',
+              border: '1px solid rgba(76, 110, 245, 0.3)',
+              color: 'var(--text-accent)',
+            }}
+          >
+            <Download className="w-4 h-4" />
+            <span>Download .sql</span>
+          </button>
         </div>
       </div>
 
-      {/* Production SQL Schema DDL Viewer */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
-        <div className="flex items-center justify-between px-6 py-4 bg-slate-800/90 border-b border-slate-700">
-          <div className="flex items-center gap-2">
-            <FileCode className="w-5 h-5 text-indigo-400" />
-            <h3 className="text-sm font-semibold text-white">
-              Production SQL DDL Statements (PostgreSQL / MySQL)
-            </h3>
-          </div>
-          <div className="flex items-center gap-2">
+      {/* Interactive Mermaid ER Diagram Accordion */}
+      {showErDiagram && (
+        <div
+          className="rounded-2xl p-6 animate-fadeIn space-y-4"
+          style={{
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-primary)',
+          }}
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-bold text-white">Visual Entity-Relationship Diagram (ERD)</h3>
+              <p className="text-xs text-gray-400">Interactive schema topology with 1:N cardinality and foreign key relationships</p>
+            </div>
             <button
-              onClick={handleCopySql}
-              className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg text-slate-200 bg-slate-700 hover:bg-slate-600 transition"
+              onClick={() => setShowErDiagram(false)}
+              className="text-xs text-gray-400 hover:text-white"
             >
-              {copiedSql ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedSql ? 'Copied' : 'Copy SQL'}</span>
-            </button>
-            <button
-              onClick={handleDownloadSql}
-              className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 transition"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download .sql</span>
+              Close
             </button>
           </div>
+          <MermaidViewer chart={data.diagramMermaid} title="Relational ERD Topology" />
         </div>
-        <div className="p-6 overflow-x-auto max-h-[420px] font-mono text-xs text-indigo-200 leading-relaxed bg-slate-950/80">
-          <pre>{data.rawSqlDDL}</pre>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

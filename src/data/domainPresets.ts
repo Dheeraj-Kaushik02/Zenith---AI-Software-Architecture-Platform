@@ -1,4 +1,5 @@
 import { ZenithBlueprint } from '@/types/blueprint';
+export { RESTAURANT_BLUEPRINT } from './restaurantBlueprint';
 
 export interface DomainPresetMeta {
   id: string;
@@ -10,6 +11,14 @@ export interface DomainPresetMeta {
 }
 
 export const DOMAIN_PRESETS_META: DomainPresetMeta[] = [
+  {
+    id: 'restaurant-app',
+    name: 'Restaurant App & Live Table Booking',
+    category: 'FoodTech & Hospitality',
+    badge: 'Featured Showcase',
+    description: 'Live QR ordering, table booking, PostgreSQL schemas, Redis pub/sub kitchen display & Stripe.',
+    prompt: 'Build a restaurant app with live ordering and table booking.'
+  },
   {
     id: 'hostel-mgmt',
     name: 'Smart University Hostel Management',

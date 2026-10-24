@@ -101,11 +101,20 @@ export interface TableDefinition {
   }[];
 }
 
+export interface RedisCacheKey {
+  key: string;
+  ttl: string;
+  description: string;
+  icon?: string;
+  type?: 'session' | 'queue' | 'cache' | 'pubsub';
+}
+
 export interface DatabaseSpec {
   engine: 'PostgreSQL' | 'MySQL' | 'MongoDB' | 'Hybrid Relational/NoSQL';
   summary: string;
   diagramMermaid: string;
   tables: TableDefinition[];
+  redisCacheKeys?: RedisCacheKey[];
   rawSqlDDL: string;
   normalizationLevel: string;
   indexingStrategy: string;
@@ -272,11 +281,15 @@ export interface ZenithBlueprint {
 }
 
 export type ActiveTab = 
+  | 'dashboard'
   | 'requirements' 
   | 'architecture' 
   | 'database' 
+  | 'api-endpoints'
   | 'api' 
   | 'costs' 
+  | 'deployment'
+  | 'testing'
   | 'security' 
   | 'devops' 
   | 'export';
