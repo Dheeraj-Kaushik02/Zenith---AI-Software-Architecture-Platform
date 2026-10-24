@@ -2,14 +2,14 @@ import { ZenithBlueprint } from '@/types/blueprint';
 
 export const RESTAURANT_BLUEPRINT: ZenithBlueprint = {
   metadata: {
-    blueprintId: 'zenith-restaurant-g32-001',
-    createdAt: new Date().toISOString(),
+    blueprintId: 'zenith-restaurant-001',
+    createdAt: '2026-10-24T00:00:00.000Z',
     ideaPrompt: 'Build a restaurant app with live ordering and table booking.',
     domainPreset: 'restaurant-app',
     engineUsed: 'deterministic-fallback',
     version: '2.1.0',
-    institution: 'Panipat Institute of Engineering & Technology (PIET)',
-    team: 'Group G-32 (Dheeraj Kaushik & Komal)'
+    institution: 'Zenith Platform Architecture',
+    team: 'Core Architecture Team'
   },
   requirements: {
     projectTitle: 'AI Software Architect — Restaurant App Platform',
@@ -281,7 +281,7 @@ export const RESTAURANT_BLUEPRINT: ZenithBlueprint = {
     ],
     rawSqlDDL: `-- ========================================================
 -- ZENITH PostgreSQL Relational DDL: Restaurant App Platform
--- Academic Session 2026-2027 | PIET Group G-32
+-- ZENITH Architecture Engine v2.1
 -- ========================================================
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
@@ -334,7 +334,7 @@ CREATE INDEX idx_order_items_order_id ON order_items(order_id);
 CREATE INDEX idx_table_bookings_slot ON table_bookings(table_number, slot_time);`
   },
   api: {
-    baseUrl: 'https://api.zenith-restaurant.piet.edu',
+    baseUrl: 'https://api.zenith-restaurant.internal',
     version: 'v1.4.0',
     summary: 'RESTful and WebSocket APIs powering customer ordering, table reservations, and kitchen synchronization.',
     authStrategy: 'RS256 Bearer JWT with HMAC signed table session tokens.',
@@ -351,8 +351,8 @@ CREATE INDEX idx_table_bookings_slot ON table_bookings(table_number, slot_time);
         parameters: [],
         requestHeaders: { 'Content-Type': 'application/json' },
         sampleRequestBody: {
-          full_name: 'Dheeraj Kaushik',
-          email: 'dheeraj@example.com',
+          full_name: 'Alex Morgan',
+          email: 'alex.morgan@example.com',
           phone: '+91 98765 43210',
           password: '••••••••••••'
         },
@@ -363,9 +363,9 @@ CREATE INDEX idx_table_bookings_slot ON table_bookings(table_number, slot_time);
           role: 'customer',
           message: 'Account registered successfully.'
         },
-        curlExample: `curl -X POST https://api.zenith-restaurant.piet.edu/api/v1/auth/register \\
+        curlExample: `curl -X POST https://api.zenith-restaurant.internal/api/v1/auth/register \\
   -H "Content-Type: application/json" \\
-  -d '{"full_name":"Dheeraj Kaushik","email":"dheeraj@example.com","phone":"+91 98765 43210"}'`
+  -d '{"full_name":"Alex Morgan","email":"alex.morgan@example.com","phone":"+91 98765 43210"}'`
       },
       {
         id: 'ep-02',
@@ -378,7 +378,7 @@ CREATE INDEX idx_table_bookings_slot ON table_bookings(table_number, slot_time);
         parameters: [],
         requestHeaders: { 'Content-Type': 'application/json' },
         sampleRequestBody: {
-          email: 'dheeraj@example.com',
+          email: 'alex.morgan@example.com',
           password: '••••••••••••'
         },
         sampleResponseStatus: 200,
@@ -387,9 +387,9 @@ CREATE INDEX idx_table_bookings_slot ON table_bookings(table_number, slot_time);
           expires_in: 86400,
           token_type: 'Bearer'
         },
-        curlExample: `curl -X POST https://api.zenith-restaurant.piet.edu/api/v1/auth/login \\
+        curlExample: `curl -X POST https://api.zenith-restaurant.internal/api/v1/auth/login \\
   -H "Content-Type: application/json" \\
-  -d '{"email":"dheeraj@example.com","password":"••••••••••••"}'`
+  -d '{"email":"alex.morgan@example.com","password":"••••••••••••"}'`
       },
       {
         id: 'ep-03',
@@ -409,7 +409,7 @@ CREATE INDEX idx_table_bookings_slot ON table_bookings(table_number, slot_time);
             { id: 'prod_102', name: 'Garlic Naan Basket', category: 'Breads', price: 120.00, in_stock: true }
           ]
         },
-        curlExample: `curl -X GET https://api.zenith-restaurant.piet.edu/api/v1/menu/items`
+        curlExample: `curl -X GET https://api.zenith-restaurant.internal/api/v1/menu/items`
       },
       {
         id: 'ep-04',
@@ -435,7 +435,7 @@ CREATE INDEX idx_table_bookings_slot ON table_bookings(table_number, slot_time);
           total_amount: 1499.00,
           status: 'processing'
         },
-        curlExample: `curl -X POST https://api.zenith-restaurant.piet.edu/api/v1/orders/create \\
+        curlExample: `curl -X POST https://api.zenith-restaurant.internal/api/v1/orders/create \\
   -H "Authorization: Bearer token_xyz" \\
   -H "Content-Type: application/json" \\
   -d '{"item_id":"prod_101","quantity":2}'`
@@ -455,7 +455,7 @@ CREATE INDEX idx_table_bookings_slot ON table_bookings(table_number, slot_time);
           channel: 'live_order_queue',
           connected_clients: 4
         },
-        curlExample: `wscat -c wss://api.zenith-restaurant.piet.edu/ws/kitchen/live-orders`
+        curlExample: `wscat -c wss://api.zenith-restaurant.internal/ws/kitchen/live-orders`
       },
       {
         id: 'ep-06',
@@ -479,7 +479,7 @@ CREATE INDEX idx_table_bookings_slot ON table_bookings(table_number, slot_time);
           status: 'confirmed',
           message: 'Table reserved for 4 guests.'
         },
-        curlExample: `curl -X POST https://api.zenith-restaurant.piet.edu/api/v1/tables/book \\
+        curlExample: `curl -X POST https://api.zenith-restaurant.internal/api/v1/tables/book \\
   -H "Content-Type: application/json" \\
   -d '{"table_number":4,"party_size":4,"slot_time":"2026-10-24T19:30:00Z"}'`
       },
@@ -499,7 +499,7 @@ CREATE INDEX idx_table_bookings_slot ON table_bookings(table_number, slot_time);
           available: 8,
           slots_available: ['18:00', '19:00', '20:30', '21:00']
         },
-        curlExample: `curl -X GET https://api.zenith-restaurant.piet.edu/api/v1/tables/availability`
+        curlExample: `curl -X GET https://api.zenith-restaurant.internal/api/v1/tables/availability`
       },
       {
         id: 'ep-08',
@@ -517,7 +517,7 @@ CREATE INDEX idx_table_bookings_slot ON table_bookings(table_number, slot_time);
             { id: 'prod_102', name: 'Dal Makhani', category: 'Curries', price: 290.00 }
           ]
         },
-        curlExample: `curl -X GET https://api.zenith-restaurant.piet.edu/api/v1/products`
+        curlExample: `curl -X GET https://api.zenith-restaurant.internal/api/v1/products`
       },
       {
         id: 'ep-09',
@@ -537,7 +537,7 @@ CREATE INDEX idx_table_bookings_slot ON table_bookings(table_number, slot_time);
           success: true,
           message: 'Profile preferences updated.'
         },
-        curlExample: `curl -X PUT https://api.zenith-restaurant.piet.edu/api/v1/user/profile -d '{"dining_preference":"Veg"}'`
+        curlExample: `curl -X PUT https://api.zenith-restaurant.internal/api/v1/user/profile -d '{"dining_preference":"Veg"}'`
       },
       {
         id: 'ep-10',
@@ -553,7 +553,7 @@ CREATE INDEX idx_table_bookings_slot ON table_bookings(table_number, slot_time);
           success: true,
           message: 'Item removed from active table basket.'
         },
-        curlExample: `curl -X DELETE https://api.zenith-restaurant.piet.edu/api/v1/cart/item?item_id=prod_101`
+        curlExample: `curl -X DELETE https://api.zenith-restaurant.internal/api/v1/cart/item?item_id=prod_101`
       }
     ]
   },
@@ -798,7 +798,7 @@ spec:
     spec:
       containers:
       - name: api
-        image: ghcr.io/piet-g32/zenith-restaurant:v1.4.0
+        image: ghcr.io/zenith/zenith-restaurant:v1.4.0
         ports:
         - containerPort: 3000
         resources:
@@ -857,7 +857,7 @@ jobs:
     environmentVariables: [
       { key: 'DATABASE_URL', description: 'PostgreSQL connection URL', required: true, sampleValue: 'postgresql://admin:pass@rds.amazonaws.com:5432/restaurant_db', environment: 'both' },
       { key: 'REDIS_URL', description: 'Redis connection string for kitchen queues', required: true, sampleValue: 'redis://elasticache.amazonaws.com:6379', environment: 'both' },
-      { key: 'JWT_SECRET', description: 'Secret key for signing auth tokens', required: true, sampleValue: 'piet_g32_zenith_jwt_secret_restaurant_prod', environment: 'production' }
+      { key: 'JWT_SECRET', description: 'Secret key for signing auth tokens', required: true, sampleValue: 'zenith_jwt_secret_restaurant_prod', environment: 'production' }
     ],
     monitoringStack: [
       { tool: 'Prometheus', purpose: 'Scrapes order placement rate, kitchen WebSocket latency, and database pool utilization.', metricsTracked: ['http_requests_total', 'kds_latency_ms', 'db_pool_active'] },

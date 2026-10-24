@@ -23,7 +23,7 @@ export const DOMAIN_PRESETS_META: DomainPresetMeta[] = [
     id: 'hostel-mgmt',
     name: 'Smart University Hostel Management',
     category: 'Campus & Education',
-    badge: 'PIET Showcase',
+    badge: 'Campus IoT',
     description: 'Student registration, room allocation, visitor pass, mess menu, fee payment & biometric integration.',
     prompt: 'Build a Smart University Hostel Management System with student registration, room allocation, visitor approval, complaint management, mess menu, fee payment, biometric attendance integration, emergency SOS, and notifications. Support Students, Wardens, Security Guards, and Administrators. Include role-based access control, analytics, and cloud deployment planning.'
   },
@@ -80,13 +80,13 @@ export const DOMAIN_PRESETS_META: DomainPresetMeta[] = [
 export const HOSTEL_BLUEPRINT: ZenithBlueprint = {
   metadata: {
     blueprintId: 'zenith-hostel-g32-001',
-    createdAt: new Date().toISOString(),
+    createdAt: '2026-10-24T00:00:00.000Z',
     ideaPrompt: 'Build a Smart University Hostel Management System with student registration, room allocation, visitor approval, complaint management, mess menu, fee payment, biometric attendance integration, emergency SOS, and notifications. Support Students, Wardens, Security Guards, and Administrators. Include role-based access control, analytics, and cloud deployment planning.',
     domainPreset: 'hostel-mgmt',
     engineUsed: 'deterministic-fallback',
     version: '2.1.0',
-    institution: 'Panipat Institute of Engineering & Technology (PIET)',
-    team: 'Group G-32 (Dheeraj Kaushik & Komal)'
+    institution: 'Zenith Platform Architecture',
+    team: 'Core Architecture Team'
   },
   requirements: {
     projectTitle: 'Smart University Hostel Management & Security Platform',
@@ -97,7 +97,7 @@ export const HOSTEL_BLUEPRINT: ZenithBlueprint = {
     targetUsers: [
       {
         role: 'Hostel Student',
-        description: 'Resident student pursuing degree at PIET',
+        description: 'Resident student pursuing campus degree',
         responsibilities: ['Submit room preference', 'Log maintenance complaints', 'Generate digital gate passes', 'Pay hostel & mess dues', 'Trigger SOS alerts'],
         accessLevel: 'User',
         authMethod: 'OAuth2 / Student ID + JWT Session'
@@ -359,7 +359,7 @@ export const HOSTEL_BLUEPRINT: ZenithBlueprint = {
         description: 'Enrolled students currently or previously residing in campus hostels',
         columns: [
           { name: 'id', type: 'UUID', isPrimary: true, isForeign: false, isNullable: false, defaultValue: 'gen_random_uuid()', description: 'Unique student UUID' },
-          { name: 'roll_number', type: 'VARCHAR(32)', isPrimary: false, isForeign: false, isNullable: false, description: 'PIET University Roll Number' },
+          { name: 'roll_number', type: 'VARCHAR(32)', isPrimary: false, isForeign: false, isNullable: false, description: 'University Roll Number' },
           { name: 'full_name', type: 'VARCHAR(128)', isPrimary: false, isForeign: false, isNullable: false, description: 'Full legal name' },
           { name: 'email', type: 'VARCHAR(128)', isPrimary: false, isForeign: false, isNullable: false, description: 'Campus email address' },
           { name: 'guardian_phone', type: 'VARCHAR(20)', isPrimary: false, isForeign: false, isNullable: false, description: 'Emergency guardian contact' },
@@ -496,7 +496,7 @@ CREATE TABLE emergency_alerts (
 );`
   },
   api: {
-    baseUrl: 'https://api.zenith-hostel.piet.edu/v1',
+    baseUrl: 'https://api.zenith-hostel.internal/v1',
     version: 'v1.0.0',
     summary: 'RESTful API specifications for campus hostel management with JWT authentication and role-based route guards.',
     authStrategy: 'Authorization: Bearer <JWT> with RS256 signing and Redis token blacklist validation.',
@@ -512,15 +512,15 @@ CREATE TABLE emergency_alerts (
         authType: 'None',
         requestHeaders: { 'Content-Type': 'application/json' },
         requestBodySchema: '{\n  "rollNumberOrEmail": "string",\n  "password": "string"\n}',
-        sampleRequestBody: { rollNumberOrEmail: '2823923@piet.edu', password: '••••••••••••' },
+        sampleRequestBody: { rollNumberOrEmail: 'student@university.edu', password: '••••••••••••' },
         sampleResponseStatus: 200,
         sampleResponseBody: {
           success: true,
           token: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyODIzOTIzIiwicm9sZSI6IlNUVURFTlQifQ...',
           expiresIn: 86400,
-          user: { id: 'usr-923', name: 'Dheeraj Kaushik', role: 'STUDENT', hostelBlock: 'Block-A', roomNumber: '304' }
+          user: { id: 'usr-923', name: 'Alex Morgan', role: 'STUDENT', hostelBlock: 'Block-A', roomNumber: '304' }
         },
-        curlExample: 'curl -X POST https://api.zenith-hostel.piet.edu/v1/auth/login \\\n  -H "Content-Type: application/json" \\\n  -d \'{"rollNumberOrEmail":"2823923@piet.edu","password":"secret"}\''
+        curlExample: 'curl -X POST https://api.zenith-hostel.internal/v1/auth/login \\\n  -H "Content-Type: application/json" \\\n  -d \'{"rollNumberOrEmail":"student@university.edu","password":"secret"}\''
       },
       {
         id: 'ep-02',
@@ -544,7 +544,7 @@ CREATE TABLE emergency_alerts (
             { id: 'rm-302', block: 'Block-A', roomNumber: '302', floor: 3, capacity: 2, vacantBeds: ['Bed-A', 'Bed-B'] }
           ]
         },
-        curlExample: 'curl -X GET "https://api.zenith-hostel.piet.edu/v1/rooms/availability?blockId=blk-a" \\\n  -H "Authorization: Bearer <TOKEN>"'
+        curlExample: 'curl -X GET "https://api.zenith-hostel.internal/v1/rooms/availability?blockId=blk-a" \\\n  -H "Authorization: Bearer <TOKEN>"'
       },
       {
         id: 'ep-03',
@@ -558,7 +558,7 @@ CREATE TABLE emergency_alerts (
         requestBodySchema: '{\n  "passType": "NIGHT_LEAVE" | "DAY_OUTING",\n  "reason": "string",\n  "validFrom": "ISO-8601",\n  "validUntil": "ISO-8601"\n}',
         sampleRequestBody: {
           passType: 'NIGHT_LEAVE',
-          reason: 'Weekend visit home to Panipat with guardian consent',
+          reason: 'Weekend visit home with guardian consent',
           validFrom: '2026-10-24T18:00:00Z',
           validUntil: '2026-10-26T08:00:00Z'
         },
@@ -569,7 +569,7 @@ CREATE TABLE emergency_alerts (
           requestedAt: '2026-10-23T15:00:00Z',
           qrToken: 'ZENITH-GP-8839-VERIFIED'
         },
-        curlExample: 'curl -X POST https://api.zenith-hostel.piet.edu/v1/gate-passes/request \\\n  -H "Authorization: Bearer <TOKEN>" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"passType":"NIGHT_LEAVE","reason":"Weekend visit","validFrom":"2026-10-24T18:00:00Z","validUntil":"2026-10-26T08:00:00Z"}\''
+        curlExample: 'curl -X POST https://api.zenith-hostel.internal/v1/gate-passes/request \\\n  -H "Authorization: Bearer <TOKEN>" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"passType":"NIGHT_LEAVE","reason":"Weekend visit","validFrom":"2026-10-24T18:00:00Z","validUntil":"2026-10-26T08:00:00Z"}\''
       },
       {
         id: 'ep-04',
@@ -594,7 +594,7 @@ CREATE TABLE emergency_alerts (
           curfewBreachesDetected: 1,
           notificationsDispatched: ['WARDEN_SMS_ALERT']
         },
-        curlExample: 'curl -X POST https://api.zenith-hostel.piet.edu/v1/biometric/sync \\\n  -H "X-Device-Api-Key: sec_gate_xyz" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"deviceId":"GATE-01","events":[{"biometricHash":"h123","direction":"IN"}]}\''
+        curlExample: 'curl -X POST https://api.zenith-hostel.internal/v1/biometric/sync \\\n  -H "X-Device-Api-Key: sec_gate_xyz" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"deviceId":"GATE-01","events":[{"biometricHash":"h123","direction":"IN"}]}\''
       },
       {
         id: 'ep-05',
@@ -616,7 +616,7 @@ CREATE TABLE emergency_alerts (
           notifiedUnits: ['Hostel Warden', 'Chief Security Desk', 'Campus Ambulance Team'],
           etaMinutes: 3
         },
-        curlExample: 'curl -X POST https://api.zenith-hostel.piet.edu/v1/sos/trigger \\\n  -H "Authorization: Bearer <TOKEN>" \\\n  -d \'{"alertType":"MEDICAL","location":"Room 304"}\''
+        curlExample: 'curl -X POST https://api.zenith-hostel.internal/v1/sos/trigger \\\n  -H "Authorization: Bearer <TOKEN>" \\\n  -d \'{"alertType":"MEDICAL","location":"Room 304"}\''
       }
     ]
   },
@@ -857,7 +857,7 @@ services:
       - NODE_ENV=production
       - DATABASE_URL=postgresql://zenith_user:zenith_secret@postgres:5432/zenith_hostel?schema=public
       - REDIS_URL=redis://redis:6379
-      - JWT_SECRET=piet_g32_super_secure_jwt_token_2026
+      - JWT_SECRET=zenith_super_secure_jwt_token_2026
     depends_on:
       - postgres
       - redis
@@ -934,7 +934,7 @@ spec:
     targetPort: 3000
   selector:
     app: zenith-hostel`,
-    ciCdPipeline: `name: ZENITH CI/CD Pipeline - Group G-32
+    ciCdPipeline: `name: ZENITH CI/CD Pipeline
 
 on:
   push:
@@ -993,7 +993,7 @@ jobs:
     environmentVariables: [
       { key: 'DATABASE_URL', description: 'PostgreSQL connection string', required: true, sampleValue: 'postgresql://zenith_user:pass@db.internal:5432/hostel_db', environment: 'both' },
       { key: 'REDIS_URL', description: 'Redis connection string for token blacklisting & session caching', required: true, sampleValue: 'redis://cache.internal:6379', environment: 'both' },
-      { key: 'JWT_SECRET', description: '256-bit cryptographic secret for signing authentication tokens', required: true, sampleValue: 'piet_g32_super_secret_signing_key_replace_in_prod', environment: 'production' },
+      { key: 'JWT_SECRET', description: '256-bit cryptographic secret for signing authentication tokens', required: true, sampleValue: 'zenith_super_secret_signing_key_replace_in_prod', environment: 'production' },
       { key: 'GEMINI_API_KEY', description: 'Google GenAI Gemini API key for live blueprint synthesis', required: false, sampleValue: 'AIzaSyYourGeminiApiKeyHere', environment: 'both' }
     ],
     monitoringStack: [

@@ -9,9 +9,17 @@ interface MermaidViewerProps {
   chart: string;
   id?: string;
   title?: string;
+  hideToolbar?: boolean;
+  minHeight?: string;
 }
 
-export default function MermaidViewer({ chart, id = 'mermaid-chart', title }: MermaidViewerProps) {
+export default function MermaidViewer({
+  chart,
+  id = 'mermaid-chart',
+  title,
+  hideToolbar = false,
+  minHeight = 'min-h-[460px]'
+}: MermaidViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [svgContent, setSvgContent] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
@@ -25,10 +33,14 @@ export default function MermaidViewer({ chart, id = 'mermaid-chart', title }: Me
       securityLevel: 'loose',
       fontFamily: 'Inter, system-ui, sans-serif',
       er: {
-        useMaxWidth: false
+        useMaxWidth: true,
+        layoutDirection: 'LR',
+        minEntityWidth: 95,
+        minEntityHeight: 55,
+        entityPadding: 10
       },
       flowchart: {
-        useMaxWidth: false,
+        useMaxWidth: true,
         htmlLabels: true,
         curve: 'basis'
       }
@@ -78,6 +90,49 @@ export default function MermaidViewer({ chart, id = 'mermaid-chart', title }: Me
     if (!svgContent) return;
     downloadBlob(svgContent, `${title ? title.toLowerCase().replace(/\s+/g, '_') : 'diagram'}.svg`, 'image/svg+xml');
   };
+
+  if (hideToolbar) {
+    return (
+      <div
+        ref={containerRef}
+        className={`w-full ${minHeight} flex items-center justify-center overflow-auto p-2`}
+      >
+        {error ? (
+          <div className="max-w-md p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg text-left">
+            <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-medium text-sm mb-1.5">
+              <AlertTriangle className="w-4 h-4" />
+              <span>Diagram Rendering Notice</span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mb-3">
+              {error}
+            </p>
+            <div className="text-[11px] font-mono p-2 bg-white dark:bg-slate-900 border rounded text-slate-800 dark:text-slate-300 overflow-x-auto max-h-36">
+              {chart}
+            </div>
+          </div>
+        ) : svgContent ? (
+          <div
+            style={{
+              transform: `scale(${scale})`,
+              transformOrigin: 'center center',
+              transition: 'transform 0.15s ease-out'
+            }}
+            dangerouslySetInnerHTML={{ __html: svgContent }}
+            className={`w-full flex justify-center items-center ${
+              scale > 1.05
+                ? '[&>svg]:max-w-none [&>svg]:h-auto'
+                : '[&>svg]:max-w-full [&>svg]:w-full [&>svg]:h-auto [&>svg]:max-h-[500px]'
+            }`}
+          />
+        ) : (
+          <div className="flex flex-col items-center gap-2 text-slate-400">
+            <div className="w-6 h-6 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
+            <span className="text-xs font-mono text-cyan-400">Rendering topology diagram...</span>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
@@ -159,7 +214,11 @@ export default function MermaidViewer({ chart, id = 'mermaid-chart', title }: Me
               transition: 'transform 0.15s ease-out'
             }}
             dangerouslySetInnerHTML={{ __html: svgContent }}
-            className="w-full flex justify-center [&>svg]:max-w-none"
+            className={`w-full flex justify-center items-center ${
+              scale > 1.05
+                ? '[&>svg]:max-w-none'
+                : '[&>svg]:max-w-full [&>svg]:w-full [&>svg]:h-auto [&>svg]:max-h-[500px]'
+            }`}
           />
         ) : (
           <div className="flex flex-col items-center gap-2 text-slate-400">

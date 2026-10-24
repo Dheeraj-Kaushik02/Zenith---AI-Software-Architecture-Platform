@@ -71,7 +71,7 @@ export default function SettingsModal({ isOpen, onClose, apiKey, onSaveApiKey }:
           {/* Dual Engine Info */}
           <div className="p-4 bg-indigo-50/70 dark:bg-indigo-950/40 rounded-xl border border-indigo-100 dark:border-indigo-900/50 text-xs text-indigo-900 dark:text-indigo-300">
             <span className="font-bold block mb-1">Dual-Engine Architecture:</span>
-            ZENITH features two generation engines: the live <strong>Google Gemini AI</strong> engine for custom generative synthesis, and an independent <strong>Deterministic Fallback Engine</strong> that ensures zero downtime during vivas and demonstrations if an API key is absent or quota is limited.
+            ZENITH features two generation engines: the live <strong>Google Gemini AI</strong> engine for custom generative synthesis, and an independent <strong>Deterministic Fallback Engine</strong> that ensures zero downtime during evaluations and demonstrations if an API key is absent or quota is limited.
           </div>
 
           {/* API Key Input */}

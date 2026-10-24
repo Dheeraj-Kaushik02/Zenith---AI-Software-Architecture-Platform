@@ -52,7 +52,7 @@ export default function DashboardView({ onSelectProject, onOpenArchitecture }: D
     {
       id: 'hostel-mgmt',
       name: 'Smart Hostel Management',
-      subtitle: 'PIET Campus Automation',
+      subtitle: 'Campus Automation',
       tags: ['Next.js', 'PostgreSQL', 'IoT'],
       time: '3 hours ago'
     }
@@ -77,7 +77,7 @@ export default function DashboardView({ onSelectProject, onOpenArchitecture }: D
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-white">
-            Welcome back, Dheeraj 👋
+            Welcome back, Architect 👋
           </h2>
           <p className="text-xs text-gray-400 mt-0.5">
             Ready to architect something amazing today?

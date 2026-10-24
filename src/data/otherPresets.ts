@@ -3,13 +3,13 @@ import { ZenithBlueprint } from '@/types/blueprint';
 export const ECOMMERCE_BLUEPRINT: ZenithBlueprint = {
   metadata: {
     blueprintId: 'zenith-ecom-002',
-    createdAt: new Date().toISOString(),
+    createdAt: '2026-10-24T00:00:00.000Z',
     ideaPrompt: 'Build a high-scale B2C/B2B Multi-Vendor E-Commerce Platform featuring elastic product catalog search, real-time distributed cart and inventory reservation, Stripe/Razorpay payment gateway integration, order orchestration state machine, vendor settlement engine, and automated logistics tracking.',
     domainPreset: 'ecommerce',
     engineUsed: 'deterministic-fallback',
     version: '2.1.0',
-    institution: 'Panipat Institute of Engineering & Technology (PIET)',
-    team: 'Group G-32'
+    institution: 'Zenith Platform Architecture',
+    team: 'Core Architecture Team'
   },
   requirements: {
     projectTitle: 'Distributed Multi-Vendor E-Commerce Marketplace',

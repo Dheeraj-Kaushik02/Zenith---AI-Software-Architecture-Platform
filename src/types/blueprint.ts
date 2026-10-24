@@ -281,6 +281,7 @@ export interface ZenithBlueprint {
 }
 
 export type ActiveTab = 
+  | 'projects'
   | 'dashboard'
   | 'requirements' 
   | 'architecture' 
@@ -289,7 +290,7 @@ export type ActiveTab =
   | 'api' 
   | 'costs' 
   | 'deployment'
-  | 'testing'
   | 'security' 
   | 'devops' 
   | 'export';
+

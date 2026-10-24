@@ -1,5 +1,6 @@
 import { ZenithBlueprint } from '@/types/blueprint';
-import { generateDeterministicBlueprint } from './fallbackEngine';
+import { generateArchitectureBlueprint } from '@/utils/architectureGenerator';
+
 
 const SYSTEM_PROMPT = `You are ZENITH, an expert Principal Software Architect and Systems Design Engine.
 The user enters a software idea or system description.
@@ -32,20 +33,20 @@ export async function generateZenithBlueprint(
 ): Promise<{ blueprint: ZenithBlueprint; engineUsed: 'gemini-live' | 'deterministic-fallback'; errorNotice?: string }> {
   const apiKey = userApiKey || process.env.GEMINI_API_KEY || '';
 
-  // If no API key is provided, immediately use deterministic fallback
+  // If no API key is provided, immediately use dynamic architecture generator
   if (!apiKey || apiKey.trim() === '') {
-    const fallback = generateDeterministicBlueprint(prompt, presetId);
+    const fallback = generateArchitectureBlueprint(prompt, presetId);
     return {
       blueprint: fallback,
       engineUsed: 'deterministic-fallback',
-      errorNotice: 'No Gemini API key supplied. Generated via ZENITH Deterministic Fallback Engine (100% offline availability).'
+      errorNotice: 'No Gemini API key supplied. Generated via ZENITH Dynamic Architecture Generator (100% offline availability).'
     };
   }
 
   try {
     // Direct native fetch to Google Gemini REST API v1beta
     // Avoids Gaxios bundling issues with webpack in Next.js 16
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
 
     const res = await fetch(url, {
       method: 'POST',
@@ -87,8 +88,8 @@ export async function generateZenithBlueprint(
         domainPreset: presetId,
         engineUsed: 'gemini-live',
         version: '2.1.0',
-        institution: 'Panipat Institute of Engineering & Technology (PIET)',
-        team: 'Group G-32'
+        institution: 'Zenith Platform Architecture',
+        team: 'Core Architecture Team'
       },
       requirements: parsedData.requirements || {},
       architecture: parsedData.architecture || {},
@@ -106,11 +107,11 @@ export async function generateZenithBlueprint(
   } catch (error: any) {
     console.warn('Gemini live generation failed, seamlessly falling back to deterministic engine:', error?.message || error);
     
-    const fallback = generateDeterministicBlueprint(prompt, presetId);
+    const fallback = generateArchitectureBlueprint(prompt, presetId);
     return {
       blueprint: fallback,
       engineUsed: 'deterministic-fallback',
-      errorNotice: `Live AI encountered an issue (${error?.message || 'Rate limit/Quota'}). ZENITH automatically activated the Deterministic Fallback Engine.`
+      errorNotice: `Live AI encountered an issue (${error?.message || 'Rate limit/Quota'}). ZENITH automatically activated the Dynamic Architecture Generator.`
     };
   }
 }

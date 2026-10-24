@@ -109,7 +109,7 @@ export default function InputHero({
           <div className="flex items-center gap-2">
             <Compass className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
             <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-              Quick Start Domain Verticals (6 Presets + G-32 Showcase)
+              Quick Start Domain Verticals (Enterprise Architecture Presets)
             </span>
           </div>
           <span className="text-[11px] text-slate-400">Click to load and generate instantly</span>

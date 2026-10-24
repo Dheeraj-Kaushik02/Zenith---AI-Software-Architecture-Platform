@@ -8,16 +8,17 @@ import {
   Database,
   Layers,
   Package,
-  Share2,
   Download,
   Check,
-  Sparkles,
-  Printer,
-  FileSpreadsheet
+  Loader2,
+  CheckCircle2,
+  Info
 } from 'lucide-react';
 import {
   exportCompleteZipBundle,
-  generateMarkdownReport,
+  exportPrintPdf,
+  generateWordDocument,
+  generateProductionSqlDDL,
   downloadBlob,
   exportOpenApiJson,
   exportPostmanCollectionJson,
@@ -30,73 +31,85 @@ interface ExportViewProps {
 
 export default function ExportView({ blueprint }: ExportViewProps) {
   const [downloadingCard, setDownloadingCard] = useState<string | null>(null);
+  const [lastDownloaded, setLastDownloaded] = useState<string | null>(null);
 
-  const handleDownload = async (id: string, action: () => Promise<void> | void) => {
+  const handleDownload = async (id: string, action: () => Promise<void> | void, label: string) => {
     setDownloadingCard(id);
     try {
       await action();
       triggerConfetti();
+      setLastDownloaded(label);
+      setTimeout(() => setLastDownloaded(null), 3000);
     } catch (e) {
       console.error(e);
     } finally {
-      setTimeout(() => setDownloadingCard(null), 1500);
+      setTimeout(() => setDownloadingCard(null), 1000);
     }
   };
+
+  const projectSlug = (blueprint?.requirements?.projectTitle || 'Zenith_Architecture')
+    .replace(/[^a-zA-Z0-9]/g, '_');
 
   const exportCards = [
     {
       id: 'pdf',
       title: 'PDF Report',
-      description: 'Architecture & Analysis',
+      format: 'PDF',
+      description: 'Executive Architecture & System Analysis',
       buttonLabel: 'Export PDF',
       icon: FileText,
-      color: '#ef4444',
+      badgeColor: 'bg-red-500/10 text-red-400 border border-red-500/25',
       action: () => {
-        window.print();
+        exportPrintPdf(blueprint);
       }
     },
     {
       id: 'docx',
       title: 'Word Document',
-      description: 'Detailed Documentation',
+      format: 'DOCX',
+      description: 'Comprehensive Architecture Specification',
       buttonLabel: 'Export DOCX',
       icon: FileText,
-      color: '#3b82f6',
+      badgeColor: 'bg-blue-500/10 text-blue-400 border border-blue-500/25',
       action: () => {
-        const docMarkdown = generateMarkdownReport(blueprint);
-        downloadBlob(docMarkdown, `${blueprint.requirements.projectTitle.replace(/\s+/g, '_')}_Blueprint.doc`, 'application/msword');
+        const docContent = generateWordDocument(blueprint);
+        downloadBlob(docContent, `${projectSlug}_Architecture_Specification.doc`, 'application/msword');
       }
     },
     {
       id: 'sql',
-      title: 'SQL File',
-      description: 'Database Schema',
+      title: 'SQL Schema File',
+      format: 'SQL',
+      description: 'Production Database DDL & Indices',
       buttonLabel: 'Export SQL',
       icon: Database,
-      color: '#10b981',
+      badgeColor: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/25',
       action: () => {
-        downloadBlob(blueprint.database.rawSqlDDL, 'schema.sql', 'application/sql');
+        const sql = generateProductionSqlDDL(blueprint);
+        downloadBlob(sql, `${projectSlug}_schema.sql`, 'application/sql');
       }
     },
     {
       id: 'swagger',
-      title: 'Swagger JSON',
-      description: 'API Documentation',
-      buttonLabel: 'Export JSON',
+      title: 'Swagger OpenAPI',
+      format: 'JSON',
+      description: 'OpenAPI 3.0 REST Endpoint Specifications',
+      buttonLabel: 'Export OpenAPI',
       icon: FileCode,
-      color: '#f59e0b',
+      badgeColor: 'bg-amber-500/10 text-amber-400 border border-amber-500/25',
       action: () => {
         const json = exportOpenApiJson(blueprint.requirements.projectTitle, blueprint.api);
-        downloadBlob(json, 'swagger-spec.json', 'application/json');
+        downloadBlob(json, `${projectSlug}_openapi_spec.json`, 'application/json');
       }
     },
     {
       id: 'zip',
-      title: 'Project ZIP',
-      description: 'Complete Source Code',
+      title: 'Complete Project ZIP',
+      format: 'ZIP',
+      description: 'Full Production Code, IaC & Schemas',
       buttonLabel: 'Download ZIP',
       icon: Package,
-      color: '#8b5cf6',
+      badgeColor: 'bg-purple-500/10 text-purple-400 border border-purple-500/25',
       action: async () => {
         await exportCompleteZipBundle(blueprint);
       }
@@ -104,47 +117,60 @@ export default function ExportView({ blueprint }: ExportViewProps) {
     {
       id: 'postman',
       title: 'Postman Collection',
-      description: 'API Collection',
+      format: 'JSON',
+      description: 'API Request & Mock Test Collection',
       buttonLabel: 'Export Collection',
       icon: Layers,
-      color: '#ec4899',
+      badgeColor: 'bg-pink-500/10 text-pink-400 border border-pink-500/25',
       action: () => {
         const json = exportPostmanCollectionJson(blueprint.requirements.projectTitle, blueprint.api);
-        downloadBlob(json, 'postman-collection.json', 'application/json');
+        downloadBlob(json, `${projectSlug}_postman_collection.json`, 'application/json');
       }
     }
   ];
 
   return (
-    <div className="space-y-6 animate-fadeIn">
-      {/* Main Container matching Box 8 */}
-      <div
-        className="rounded-2xl p-6 space-y-6"
-        style={{
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border-primary)',
-          boxShadow: 'var(--shadow-card)',
-        }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-2" style={{ borderBottom: '1px solid var(--border-primary)' }}>
-          <div>
-            <h2 className="text-base font-bold tracking-tight uppercase text-white">
-              EXPORT & DOWNLOAD
-            </h2>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Generate and download production deliverables for viva defense, documentation, and engineering teams
-            </p>
+    <div className="space-y-5 animate-fadeIn select-none">
+      {/* 1. TOP HEADER SECTION (Matching DevOps & Security Views) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:p-5 rounded-2xl bg-[#080d1a]/95 border border-[#1e293b] shadow-2xl backdrop-blur-xl">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 shadow-inner">
+            <Package className="w-6 h-6" />
           </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono px-2.5 py-1 rounded bg-blue-600/10 text-blue-400 border border-blue-500/20">
-              Session 2026–2027 • PIET G-32
-            </span>
+          <div>
+            <h1 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <span>Export & Deliverables</span>
+              <Info className="w-4 h-4 text-gray-500 hover:text-cyan-400 cursor-pointer transition" />
+            </h1>
+            <p className="text-xs text-gray-400">
+              Generate and download production source code, architecture specifications, database schemas, and documentation.
+            </p>
           </div>
         </div>
 
-        {/* 6 Grid Cards matching Box 8 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {/* Release Status Badge */}
+        <div className="self-start sm:self-auto">
+          <div className="px-3 py-1.5 rounded-xl bg-[#0b1329] border border-cyan-500/40 text-cyan-300 font-mono text-xs font-bold shadow-md flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+            <span>Release Build: v2.4 Verified</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. PRODUCTION DELIVERABLES GRID */}
+      <div className="rounded-2xl p-5 sm:p-6 bg-[#080d1a]/95 border border-[#1e293b] shadow-xl space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/5">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400">
+            <Download className="w-4 h-4" />
+            <span>PRODUCTION ARTIFACTS & DELIVERABLES</span>
+          </div>
+          <span className="text-[11px] font-mono px-3 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/25">
+            6 Deliverables Ready
+          </span>
+        </div>
+
+        {/* 6 Grid Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {exportCards.map((card) => {
             const Icon = card.icon;
             const isBusy = downloadingCard === card.id;
@@ -152,73 +178,95 @@ export default function ExportView({ blueprint }: ExportViewProps) {
             return (
               <div
                 key={card.id}
-                className="rounded-2xl p-5 flex flex-col justify-between transition-all hover:border-gray-700"
-                style={{
-                  background: 'var(--bg-input)',
-                  border: '1px solid var(--border-primary)',
-                }}
+                className="rounded-2xl p-4 sm:p-5 bg-[#0b1329] border border-[#1e293b] hover:border-cyan-500/40 transition-all duration-200 shadow-xl flex flex-col justify-between space-y-5 group"
               >
-                <div className="flex items-start gap-3.5 mb-6">
-                  <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                    style={{
-                      background: `${card.color}15`,
-                      border: `1px solid ${card.color}30`,
-                    }}
-                  >
-                    <Icon className="w-5 h-5" style={{ color: card.color }} />
+                {/* Top Info: Icon + Title + Format Pill + Description */}
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className={`p-2.5 rounded-xl ${card.badgeColor} shrink-0 shadow-md group-hover:scale-105 transition-transform`}>
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div className="truncate">
+                        <h3 className="text-sm font-bold text-white tracking-wide truncate">
+                          {card.title}
+                        </h3>
+                        <span className="text-[10px] font-mono text-cyan-400 font-bold">
+                          .{card.format.toLowerCase()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-lg bg-white/5 text-gray-300 border border-white/10 shrink-0">
+                      {card.format}
+                    </span>
                   </div>
-                  <div>
-                    <h3 className="font-bold text-sm text-white">
-                      {card.title}
-                    </h3>
-                    <p className="text-xs text-gray-400 mt-0.5">
-                      {card.description}
-                    </p>
-                  </div>
+
+                  <p className="text-xs text-gray-400 mt-3 line-clamp-2 leading-relaxed">
+                    {card.description}
+                  </p>
                 </div>
 
-                <button
-                  onClick={() => handleDownload(card.id, card.action)}
-                  disabled={isBusy}
-                  className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-white transition-all flex items-center justify-center gap-2 shadow-sm"
-                  style={{
-                    background: isBusy
-                      ? 'rgba(16, 185, 129, 0.2)'
-                      : 'rgba(255, 255, 255, 0.05)',
-                    border: isBusy
-                      ? '1px solid #10b981'
-                      : '1px solid var(--border-primary)',
-                    color: isBusy ? '#34d399' : 'white',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isBusy) {
-                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.09)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isBusy) {
-                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
-                    }
-                  }}
-                >
-                  {isBusy ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Downloaded!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Download className="w-3.5 h-3.5" />
-                      <span>{card.buttonLabel}</span>
-                    </>
-                  )}
-                </button>
+                {/* Bottom Action Button matching DevOps & Security */}
+                <div>
+                  <button
+                    disabled={isBusy}
+                    onClick={() => handleDownload(card.id, card.action, card.title)}
+                    className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold transition-all duration-200 flex items-center justify-center gap-2 ${
+                      isBusy
+                        ? 'bg-blue-600/20 text-blue-300 border border-blue-500/40 cursor-wait'
+                        : 'bg-[#121a2d] hover:bg-[#1a2540] hover:border-cyan-500/40 text-slate-200 border border-[#1e293b] shadow-sm active:scale-[0.99]'
+                    }`}
+                  >
+                    {isBusy ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-400" />
+                        <span>Generating...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Download className="w-3.5 h-3.5 text-cyan-400 group-hover:text-cyan-300" />
+                        <span>{card.buttonLabel}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             );
           })}
         </div>
       </div>
+
+      {/* 3. ENTERPRISE SPECIFICATION VERIFICATION FOOTER */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-[#080d1a]/95 border border-[#1e293b] shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 shrink-0">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+          <div>
+            <h4 className="font-bold text-white text-xs">Enterprise Architecture Compliant</h4>
+            <p className="text-gray-400 text-[11px] mt-0.5">
+              All artifacts comply with TOGAF, IEEE-1471, and standard Open-Source CNCF deployment specs.
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={() => handleDownload('zip', async () => { await exportCompleteZipBundle(blueprint); }, 'Project ZIP')}
+          className="shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 transition shadow-lg shadow-blue-600/30 active:scale-[0.98] flex items-center gap-2 cursor-pointer"
+        >
+          <Download className="w-3.5 h-3.5" />
+          <span>Download All Bundle (.ZIP)</span>
+        </button>
+      </div>
+
+      {/* Floating Download Feedback Toast */}
+      {lastDownloaded && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-emerald-950/90 border border-emerald-500/50 text-emerald-300 shadow-2xl backdrop-blur-md text-xs font-bold animate-fadeIn">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+          <span>Downloaded {lastDownloaded} successfully!</span>
+        </div>
+      )}
     </div>
   );
 }

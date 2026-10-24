@@ -14,7 +14,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "ZENITH — AI-Powered Software Architecture & Blueprint Platform",
-  description: "Transform natural-language software concepts into multi-layered software blueprints: requirements, system architecture, database design & ERD, REST APIs, cloud costs, STRIDE security, and DevOps containerization. Group G-32, Panipat Institute of Engineering & Technology.",
+  description: "Transform natural-language software concepts into multi-layered software blueprints: requirements, system architecture, database design & ERD, REST APIs, cloud costs, STRIDE security, and DevOps containerization.",
   keywords: [
     "AI software engineering",
     "software architecture",
@@ -25,8 +25,7 @@ export const metadata: Metadata = {
     "cloud cost estimation",
     "threat modeling",
     "STRIDE",
-    "DevOps",
-    "PIET"
+    "DevOps"
   ]
 };
 

@@ -1,22 +1,21 @@
 'use client';
 
 import React from 'react';
-import { Sparkles, Settings, GraduationCap, ShieldCheck, Cpu } from 'lucide-react';
+import { Sparkles, Settings, ShieldCheck, Cpu } from 'lucide-react';
 
 interface NavbarProps {
   engineUsed: 'gemini-live' | 'deterministic-fallback';
   onOpenSettings: () => void;
-  onOpenViva: () => void;
 }
 
-export default function Navbar({ engineUsed, onOpenSettings, onOpenViva }: NavbarProps) {
+export default function Navbar({ engineUsed, onOpenSettings }: NavbarProps) {
   const isLive = engineUsed === 'gemini-live';
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          {/* Logo & Academic Branding */}
+          {/* Logo */}
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
               <Sparkles className="w-5 h-5" />
@@ -28,9 +27,6 @@ export default function Navbar({ engineUsed, onOpenSettings, onOpenViva }: Navba
                 </span>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
                   v2.1
-                </span>
-                <span className="hidden sm:inline-block text-[11px] font-medium text-slate-400">
-                  • Group G-32 (PIET)
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
@@ -58,16 +54,6 @@ export default function Navbar({ engineUsed, onOpenSettings, onOpenViva }: Navba
               <span className="md:hidden font-mono">
                 {isLive ? 'Live AI' : 'Offline Engine'}
               </span>
-            </button>
-
-            {/* Academic Viva Dossier Button */}
-            <button
-              onClick={onOpenViva}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition"
-              title="View Academic Dossier, Project Team & Viva Voce Q&A"
-            >
-              <GraduationCap className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              <span className="hidden sm:inline">Viva Defense</span>
             </button>
 
             {/* Settings Trigger */}

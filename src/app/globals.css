@@ -229,3 +229,218 @@ body {
 @media print {
   header, footer, nav, aside, .no-print { display: none !important; }
 }
+
+/* ==================== High-End White Light Theme System ==================== */
+html.light,
+.light {
+  --bg-primary: #f8fafc;
+  --bg-secondary: #f1f5f9;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f8fafc;
+  --bg-elevated: #ffffff;
+  --bg-input: #ffffff;
+  --bg-sidebar: #ffffff;
+
+  --border-primary: #e2e8f0;
+  --border-secondary: #cbd5e1;
+  --border-active: #2563eb;
+  --border-subtle: #f1f5f9;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-accent: #2563eb;
+
+  --accent-primary: #2563eb;
+  --accent-primary-hover: #1d4ed8;
+  --accent-primary-glow: rgba(37, 99, 235, 0.15);
+
+  --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+  --shadow-elevated: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+
+  color-scheme: light;
+}
+
+.light * {
+  scrollbar-color: #cbd5e1 transparent;
+}
+.light ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+.light ::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.light,
+html.light body {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+/* Card Surface Inversions */
+.light [class*="bg-[#080d1a]"],
+.light [class*="bg-[#090d18]"],
+.light [class*="bg-[#070a13]"],
+.light [class*="bg-[#090d16]"],
+.light [class*="bg-[#0a0f1d]"],
+.light [class*="bg-[#0a0e1a]"],
+.light [class*="bg-[#080c18]"] {
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* Sub-card & Wells */
+.light [class*="bg-[#0b1329]"],
+.light [class*="bg-[#0d1527]"],
+.light [class*="bg-[#0a1020]"],
+.light [class*="bg-[#131b2e]"],
+.light [class*="bg-[#0e1629]"] {
+  background-color: #f8fafc !important;
+}
+
+/* Interactive Card Buttons */
+.light button[class*="bg-[#121a2d]"],
+.light button[class*="bg-[#0b1329]"],
+.light div[class*="bg-[#121a2d]"] {
+  background-color: #f1f5f9 !important;
+  color: #1e293b !important;
+  border-color: #e2e8f0 !important;
+}
+.light button[class*="bg-[#121a2d]"]:hover,
+.light button[class*="bg-[#0b1329]"]:hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+/* Border Inversions */
+.light [class*="border-[#1e293b]"],
+.light [class*="border-[#1e2a4a]"],
+.light [class*="border-[#243050]"],
+.light [class*="border-white/5"],
+.light [class*="border-white/10"],
+.light [class*="border-white/[0.08]"],
+.light [class*="border-white/[0.04]"],
+.light [class*="border-white/[0.06]"],
+.light [class*="border-white/15"],
+.light [class*="border-white/20"] {
+  border-color: #e2e8f0 !important;
+}
+
+/* Typography Inversions */
+.light .text-white,
+.light .text-slate-100,
+.light .text-slate-200 {
+  color: #0f172a !important;
+}
+
+.light .text-gray-300,
+.light .text-slate-300,
+.light .text-gray-400,
+.light .text-slate-400 {
+  color: #475569 !important;
+}
+
+.light .text-gray-500,
+.light .text-slate-500 {
+  color: #64748b !important;
+}
+
+/* Accent Badges & Highlights */
+.light .text-cyan-400 { color: #0284c7 !important; }
+.light .text-blue-400 { color: #2563eb !important; }
+.light .text-emerald-400 { color: #059669 !important; }
+.light .text-amber-400 { color: #d97706 !important; }
+.light .text-red-400 { color: #dc2626 !important; }
+.light .text-purple-400 { color: #7c3aed !important; }
+.light .text-pink-400 { color: #db2777 !important; }
+
+.light .bg-cyan-500\/10,
+.light .bg-cyan-950\/60,
+.light .bg-cyan-950\/80 {
+  background-color: #e0f2fe !important;
+}
+.light .border-cyan-500\/40,
+.light .border-cyan-500\/20 {
+  border-color: #7dd3fc !important;
+}
+
+.light .bg-emerald-500\/10,
+.light .bg-emerald-950\/60,
+.light .bg-emerald-950\/90 {
+  background-color: #dcfce7 !important;
+}
+.light .border-emerald-500\/40,
+.light .border-emerald-500\/50 {
+  border-color: #86efac !important;
+}
+
+.light .bg-blue-500\/10,
+.light .bg-blue-950\/20,
+.light .bg-blue-950\/40 {
+  background-color: #eff6ff !important;
+}
+.light .border-blue-500\/20,
+.light .border-blue-500\/25,
+.light .border-blue-500\/40 {
+  border-color: #bfdbfe !important;
+}
+
+.light .bg-amber-500\/10,
+.light .bg-amber-950\/40 {
+  background-color: #fef3c7 !important;
+}
+.light .border-amber-500\/25,
+.light .border-amber-500\/40 {
+  border-color: #fde68a !important;
+}
+
+.light .bg-red-500\/10,
+.light .bg-red-950\/40 {
+  background-color: #fee2e2 !important;
+}
+.light .border-red-500\/25,
+.light .border-red-500\/40 {
+  border-color: #fecaca !important;
+}
+
+/* Code Blocks & Inputs in Light Mode */
+.light pre,
+.light code,
+.light .code-block,
+.light [class*="bg-[#050811]"],
+.light [class*="bg-[#060a14]"] {
+  background-color: #f8fafc !important;
+  color: #1e293b !important;
+  border-color: #e2e8f0 !important;
+}
+
+.light textarea,
+.light input,
+.light select {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.light textarea::placeholder,
+.light input::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* Tables in Light Mode */
+.light .table-dark thead {
+  background-color: #f1f5f9 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+.light .table-dark thead th {
+  color: #475569 !important;
+}
+.light .table-dark tbody tr {
+  border-bottom: 1px solid #f1f5f9 !important;
+}
+.light .table-dark tbody tr:hover {
+  background-color: #f8fafc !important;
+}
+.light .table-dark tbody td {
+  color: #1e293b !important;
+}

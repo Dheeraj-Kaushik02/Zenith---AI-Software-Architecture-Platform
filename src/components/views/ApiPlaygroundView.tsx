@@ -1,531 +1,1019 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { ApiSpec, ApiEndpoint } from '@/types/blueprint';
+import React, { useState, useMemo, useEffect } from 'react';
+import { ApiSpec, ZenithBlueprint } from '@/types/blueprint';
 import {
-  Rocket,
+  Code2,
+  Download,
+  Info,
+  Search,
+  ChevronDown,
+  ChevronRight,
+  Send,
+  Lock,
+  Unlock,
+  Key,
   Copy,
   Check,
-  Maximize2,
-  Filter,
   Plus,
-  Info,
-  ChevronDown,
-  Search,
-  Code
+  Trash2,
+  Edit2,
+  X,
+  FileCode,
+  Clock,
+  Database,
+  Layers,
+  Sparkles,
+  CheckCircle2,
+  AlertCircle
 } from 'lucide-react';
+import { exportOpenApiJson, downloadBlob } from '@/lib/exportUtils';
+import {
+  DomainApiEndpoint,
+  resolveDomainApiCatalog
+} from '@/utils/apiDomainCatalog';
 
 interface ApiPlaygroundViewProps {
   data: ApiSpec;
+  prompt?: string;
+  projectName?: string;
+  blueprint?: ZenithBlueprint;
 }
 
-export default function ApiPlaygroundView({ data }: ApiPlaygroundViewProps) {
-  const [selectedEndpointId, setSelectedEndpointId] = useState<string>(
-    data.endpoints.find(e => e.path.includes('/orders/create'))?.id || data.endpoints[0]?.id || ''
-  );
+export default function ApiPlaygroundView({
+  data,
+  prompt = '',
+  projectName = '',
+  blueprint
+}: ApiPlaygroundViewProps) {
+  // Resolve domain catalog matching the active prompt / project title
+  const activePrompt = prompt || blueprint?.metadata?.ideaPrompt || projectName || '';
+  const initialCatalog = useMemo(() => {
+    return resolveDomainApiCatalog(activePrompt, projectName);
+  }, [activePrompt, projectName]);
+
+  // Working endpoints list (supports live user editing, deleting, and adding)
+  const [endpoints, setEndpoints] = useState<DomainApiEndpoint[]>(initialCatalog.endpoints);
+  const [selectedEndpointId, setSelectedEndpointId] = useState<string>(initialCatalog.endpoints[0]?.id || '');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [mode, setMode] = useState<'monolith' | 'microservices'>('monolith');
-  const [copiedCurl, setCopiedCurl] = useState<boolean>(false);
-  const [copiedResponse, setCopiedResponse] = useState<boolean>(false);
-  const [isSending, setIsSending] = useState<boolean>(false);
 
-  // Headers and body text
-  const [headerText, setHeaderText] = useState<string>('{\n  "Authorization": "Bearer token_xyz"\n}');
-  const [bodyText, setBodyText] = useState<string>(
-    '{\n  "item_id": "prod_101",\n  "quantity": 2\n}'
+  // Update endpoints when catalog changes (e.g. user generated new prompt)
+  useEffect(() => {
+    setEndpoints(initialCatalog.endpoints);
+    setSelectedEndpointId(initialCatalog.endpoints[0]?.id || '');
+  }, [initialCatalog]);
+
+  // Active selected endpoint
+  const activeEndpoint = useMemo(() => {
+    return endpoints.find(e => e.id === selectedEndpointId) || endpoints[0] || initialCatalog.endpoints[0];
+  }, [endpoints, selectedEndpointId, initialCatalog]);
+
+  // Execution & simulation states
+  const [authType, setAuthType] = useState<string>(activeEndpoint?.authType || 'Bearer JWT');
+  const [responseCode, setResponseCode] = useState<number>(activeEndpoint?.sampleResponseStatus || 200);
+  const [requestTab, setRequestTab] = useState<'body' | 'headers' | 'params'>('body');
+  const [bottomTab, setBottomTab] = useState<'response' | 'curl' | 'js' | 'react' | 'python'>('response');
+
+  // Request editable fields
+  const [urlInput, setUrlInput] = useState<string>(`${initialCatalog.baseUrl}${activeEndpoint?.path || ''}`);
+  const [requestBodyText, setRequestBodyText] = useState<string>(
+    JSON.stringify(activeEndpoint?.sampleRequestBody || {}, null, 2)
   );
 
-  // Simulated response state
-  const [responseStatus, setResponseStatus] = useState<number>(201);
-  const [responseLatency, setResponseLatency] = useState<number>(42);
-  const [responseData, setResponseData] = useState<any>({
-    success: true,
-    order_id: 'ord_99281',
-    total_amount: 1499.00,
-    status: 'processing'
-  });
-
-  const activeEndpoint = data.endpoints.find(e => e.id === selectedEndpointId) || data.endpoints[0];
-
+  // Synchronize when active endpoint changes
   useEffect(() => {
     if (activeEndpoint) {
-      if (activeEndpoint.sampleRequestBody) {
-        setBodyText(JSON.stringify(activeEndpoint.sampleRequestBody, null, 2));
-      } else {
-        setBodyText('{}');
-      }
-
-      if (activeEndpoint.sampleResponseBody) {
-        setResponseData(activeEndpoint.sampleResponseBody);
-        setResponseStatus(activeEndpoint.sampleResponseStatus || 200);
-      }
+      setUrlInput(`${initialCatalog.baseUrl}${activeEndpoint.path}`);
+      setAuthType(activeEndpoint.authType);
+      setResponseCode(activeEndpoint.sampleResponseStatus || 200);
+      setRequestBodyText(JSON.stringify(activeEndpoint.sampleRequestBody || {}, null, 2));
     }
-  }, [selectedEndpointId, activeEndpoint]);
+  }, [activeEndpoint, initialCatalog.baseUrl]);
 
-  const handleSendTestRequest = () => {
+  // Response simulation state
+  const [isSending, setIsSending] = useState<boolean>(false);
+  const [responseLatency, setResponseLatency] = useState<number>(254);
+  const [responseSize, setResponseSize] = useState<string>('8.4 KB');
+  const [simulatedResponse, setSimulatedResponse] = useState<any>(activeEndpoint?.sampleResponseBody || {});
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [copiedResponse, setCopiedResponse] = useState<boolean>(false);
+
+  // Modal states for Edit and Add Endpoint
+  const [editingEndpoint, setEditingEndpoint] = useState<DomainApiEndpoint | null>(null);
+  const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
+  const [modalForm, setModalForm] = useState<{
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
+    path: string;
+    summary: string;
+    tag: string;
+    authType: 'Bearer JWT' | 'API Key' | 'None' | 'OAuth2';
+    requestBody: string;
+  }>({
+    method: 'POST',
+    path: '/api/v1/new-resource',
+    summary: 'Custom API Endpoint',
+    tag: 'CUSTOM SERVICES',
+    authType: 'Bearer JWT',
+    requestBody: '{\n  "status": "active"\n}'
+  });
+
+  // Group endpoints by tag
+  const groupedEndpoints = useMemo(() => {
+    const groups: Record<string, DomainApiEndpoint[]> = {};
+    const filtered = endpoints.filter(ep => {
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return (
+        ep.path.toLowerCase().includes(q) ||
+        ep.summary.toLowerCase().includes(q) ||
+        ep.tag.toLowerCase().includes(q) ||
+        ep.method.toLowerCase().includes(q)
+      );
+    });
+
+    filtered.forEach(ep => {
+      const tag = ep.tag || 'GENERAL API';
+      if (!groups[tag]) groups[tag] = [];
+      groups[tag].push(ep);
+    });
+    return groups;
+  }, [endpoints, searchQuery]);
+
+  // Method styling helper
+  const getMethodBadgeClass = (method: string) => {
+    switch (method.toUpperCase()) {
+      case 'GET':
+        return 'bg-blue-500/20 text-blue-400 border-blue-500/30';
+      case 'POST':
+        return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
+      case 'PUT':
+        return 'bg-amber-500/20 text-amber-400 border-amber-500/30';
+      case 'DELETE':
+        return 'bg-rose-500/20 text-rose-400 border-rose-500/30';
+      case 'PATCH':
+        return 'bg-purple-500/20 text-purple-400 border-purple-500/30';
+      default:
+        return 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30';
+    }
+  };
+
+  // Send request simulation
+  const handleSendRequest = () => {
     setIsSending(true);
-    const latency = Math.floor(Math.random() * 25) + 35; // 35ms - 60ms
+    const latency = Math.floor(Math.random() * 80) + 180; // 180ms - 260ms
 
     setTimeout(() => {
       setResponseLatency(latency);
+      setResponseSize(`${(Math.random() * 4 + 6).toFixed(1)} KB`);
+
+      let parsedBody: any = {};
       try {
-        if (bodyText && bodyText.trim() !== '{}') {
-          const parsed = JSON.parse(bodyText);
-          setResponseData({
-            success: true,
-            order_id: `ord_${Math.floor(10000 + Math.random() * 90000)}`,
-            total_amount: parsed.quantity ? parsed.quantity * 749.50 : 1499.00,
-            status: 'processing',
-            item_id: parsed.item_id || 'prod_101',
-            timestamp: new Date().toISOString()
-          });
-        } else {
-          setResponseData(activeEndpoint?.sampleResponseBody || { success: true });
-        }
-      } catch (err) {
-        setResponseData(activeEndpoint?.sampleResponseBody || { success: true });
+        parsedBody = JSON.parse(requestBodyText);
+      } catch (e) {
+        parsedBody = { raw: requestBodyText };
       }
+
+      const generatedResponse = {
+        status: responseCode >= 200 && responseCode < 300 ? 'success' : 'error',
+        code: responseCode,
+        message: `Request processed cleanly by Zenith API engine for ${activeEndpoint?.path || urlInput}`,
+        timestamp: new Date().toISOString(),
+        data: {
+          id: `res_${Math.random().toString(36).substring(2, 9)}`,
+          endpoint: activeEndpoint?.path || urlInput,
+          method: activeEndpoint?.method || 'POST',
+          authenticated: authType !== 'None',
+          authHeader: authType !== 'None' ? `${authType} zenith_jwt_token_sample...` : undefined,
+          result: activeEndpoint?.summary || 'Executed cleanly',
+          payload_received: parsedBody
+        }
+      };
+
+      setSimulatedResponse(generatedResponse);
       setIsSending(false);
+      setBottomTab('response');
+      setToastMessage(`Simulated request to ${activeEndpoint?.path || urlInput} (${responseCode})`);
+
+      // Auto-hide toast after 4s
+      setTimeout(() => setToastMessage(null), 4000);
     }, latency);
   };
 
-  const handleCopyCurl = () => {
-    if (!activeEndpoint) return;
-    navigator.clipboard.writeText(activeEndpoint.curlExample || `curl -X ${activeEndpoint.method} ${activeEndpoint.path}`);
-    setCopiedCurl(true);
-    setTimeout(() => setCopiedCurl(false), 2000);
-  };
-
-  const handleCopyResponse = () => {
-    navigator.clipboard.writeText(JSON.stringify(responseData, null, 2));
+  // Copy code helper
+  const handleCopyCode = (text: string) => {
+    navigator.clipboard.writeText(text);
     setCopiedResponse(true);
     setTimeout(() => setCopiedResponse(false), 2000);
   };
 
-  const filteredEndpoints = data.endpoints.filter(e =>
-    e.path.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    e.summary.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Export OpenAPI 3.0 JSON
+  const handleExportOpenApi = () => {
+    const openApiSchema = {
+      openapi: '3.0.3',
+      info: {
+        title: `${projectName || initialCatalog.domainTitle} API Specification`,
+        version: '2.4.0',
+        description: 'Auto-synthesized Zenith API endpoints and live playground contracts.'
+      },
+      servers: [{ url: initialCatalog.baseUrl, description: 'Production Gateway' }],
+      paths: endpoints.reduce((acc: any, ep) => {
+        if (!acc[ep.path]) acc[ep.path] = {};
+        acc[ep.path][ep.method.toLowerCase()] = {
+          tags: [ep.tag],
+          summary: ep.summary,
+          responses: {
+            [ep.sampleResponseStatus || 200]: {
+              description: 'Successful simulation',
+              content: {
+                'application/json': {
+                  schema: { type: 'object' },
+                  example: ep.sampleResponseBody
+                }
+              }
+            }
+          }
+        };
+        return acc;
+      }, {})
+    };
 
-  const getMethodBadgeClass = (method: string) => {
-    switch (method.toUpperCase()) {
-      case 'GET':
-        return 'bg-emerald-600/15 text-emerald-400 border border-emerald-500/30';
-      case 'POST':
-        return 'bg-purple-600/15 text-purple-400 border border-purple-500/30';
-      case 'PUT':
-        return 'bg-amber-600/15 text-amber-400 border border-amber-500/30';
-      case 'DEL':
-      case 'DELETE':
-        return 'bg-rose-600/15 text-rose-400 border border-rose-500/30';
-      default:
-        return 'bg-blue-600/15 text-blue-400 border border-blue-500/30';
+    downloadBlob(
+      JSON.stringify(openApiSchema, null, 2),
+      `${(projectName || 'api').toLowerCase().replace(/\s+/g, '_')}_openapi3.json`,
+      'application/json'
+    );
+  };
+
+  // Delete endpoint handler
+  const handleDeleteEndpoint = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (endpoints.length <= 1) {
+      alert('You must have at least one endpoint.');
+      return;
+    }
+    const filtered = endpoints.filter(ep => ep.id !== id);
+    setEndpoints(filtered);
+    if (selectedEndpointId === id) {
+      setSelectedEndpointId(filtered[0]?.id || '');
     }
   };
 
-  // Syntax highlighting for JSON display
-  const renderHighlightedJson = (obj: any) => {
-    const jsonStr = JSON.stringify(obj, null, 2);
-    const lines = jsonStr.split('\n');
+  // Open Edit modal
+  const handleOpenEditModal = (ep: DomainApiEndpoint, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingEndpoint(ep);
+    setModalForm({
+      method: ep.method,
+      path: ep.path,
+      summary: ep.summary,
+      tag: ep.tag,
+      authType: ep.authType,
+      requestBody: JSON.stringify(ep.sampleRequestBody, null, 2)
+    });
+  };
 
-    return (
-      <div className="font-mono text-xs leading-relaxed">
-        {lines.map((line, idx) => {
-          // Tokenize line
-          let coloredLine = line;
-          const keyMatch = line.match(/^(\s*)(".*?")(\s*:\s*)(.*)$/);
+  // Save Edit modal
+  const handleSaveEdit = () => {
+    if (!editingEndpoint) return;
+    let parsedBody = {};
+    try {
+      parsedBody = JSON.parse(modalForm.requestBody);
+    } catch {
+      parsedBody = { raw: modalForm.requestBody };
+    }
 
-          return (
-            <div key={idx} className="flex">
-              <span className="w-8 select-none text-gray-600 text-right pr-4 shrink-0 font-mono text-[11px]">
-                {idx + 1}
-              </span>
-              <span className="flex-1 whitespace-pre">
-                {keyMatch ? (
-                  <>
-                    <span>{keyMatch[1]}</span>
-                    <span className="text-amber-400">{keyMatch[2]}</span>
-                    <span className="text-gray-400">{keyMatch[3]}</span>
-                    <span className={
-                      keyMatch[4].trim() === 'true' || keyMatch[4].trim() === 'false'
-                        ? 'text-purple-400 font-semibold'
-                        : !isNaN(Number(keyMatch[4].replace(',', '')))
-                        ? 'text-blue-400 font-semibold'
-                        : 'text-emerald-400'
-                    }>
-                      {keyMatch[4]}
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-gray-400">{line}</span>
-                )}
-              </span>
-            </div>
-          );
-        })}
-      </div>
+    setEndpoints(prev =>
+      prev.map(ep => {
+        if (ep.id === editingEndpoint.id) {
+          return {
+            ...ep,
+            method: modalForm.method,
+            path: modalForm.path,
+            summary: modalForm.summary,
+            tag: modalForm.tag,
+            authType: modalForm.authType,
+            sampleRequestBody: parsedBody
+          };
+        }
+        return ep;
+      })
     );
+    setEditingEndpoint(null);
+  };
+
+  // Save Add modal
+  const handleSaveAdd = () => {
+    let parsedBody = {};
+    try {
+      parsedBody = JSON.parse(modalForm.requestBody);
+    } catch {
+      parsedBody = { status: 'ok' };
+    }
+
+    const newEndpoint: DomainApiEndpoint = {
+      id: `ep-${Date.now()}`,
+      method: modalForm.method,
+      path: modalForm.path.startsWith('/') ? modalForm.path : `/${modalForm.path}`,
+      summary: modalForm.summary,
+      tag: modalForm.tag || 'CUSTOM SERVICES',
+      authType: modalForm.authType,
+      requestHeaders: {
+        'Authorization': 'Bearer zenith_token',
+        'Content-Type': 'application/json'
+      },
+      queryParams: [],
+      sampleRequestBody: parsedBody,
+      sampleResponseStatus: 200,
+      sampleResponseBody: {
+        status: 'success',
+        code: 200,
+        message: `Custom endpoint ${modalForm.path} created cleanly`,
+        data: parsedBody
+      },
+      curlExample: `curl -X ${modalForm.method} "${initialCatalog.baseUrl}${modalForm.path}"`,
+      jsSnippet: `const res = await fetch('${initialCatalog.baseUrl}${modalForm.path}', { method: '${modalForm.method}' });`,
+      reactQuerySnippet: `export const useEndpoint = () => useQuery({ queryKey: ['custom'], queryFn: () => axios.${modalForm.method.toLowerCase()}('${modalForm.path}') });`,
+      pythonSnippet: `requests.${modalForm.method.toLowerCase()}("${initialCatalog.baseUrl}${modalForm.path}")`
+    };
+
+    setEndpoints(prev => [...prev, newEndpoint]);
+    setSelectedEndpointId(newEndpoint.id);
+    setIsAddModalOpen(false);
   };
 
   return (
     <div className="space-y-4 animate-fadeIn">
-      {/* Top Bar matching Image 3 */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-2">
-        <div>
-          <h2 className="text-base font-bold tracking-tight uppercase" style={{ color: 'var(--text-primary)' }}>
-            API PLAYGROUND
-          </h2>
-          <p className="text-xs text-gray-400">
-            Test and interact with your API endpoints in real-time
-          </p>
+      {/* 1. TOP HEADER BANNER (Matching Photo 1) */}
+      <div
+        className="rounded-2xl p-4 sm:p-5 transition-all flex flex-wrap items-center justify-between gap-3"
+        style={{
+          background: 'rgba(13, 18, 32, 0.85)',
+          border: '1px solid rgba(255, 255, 255, 0.08)',
+          boxShadow: '0 8px 30px rgba(0, 0, 0, 0.35)',
+        }}
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
+            <Code2 className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="flex items-center gap-1.5">
+              <h2 className="text-sm sm:text-base font-bold text-white tracking-wide">
+                API Playground &amp; Endpoints
+              </h2>
+              <Info className="w-3.5 h-3.5 text-gray-500 hover:text-cyan-400 cursor-pointer transition" />
+            </div>
+            <p className="text-[11px] text-gray-400">
+              Select endpoints from the left navigation tree to test live request payloads and view multi-language SDK snippets.
+            </p>
+          </div>
         </div>
 
-        {/* Mode Toggle & Info Icon */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 text-xs text-gray-400">
-            <span>Mode:</span>
-            <div
-              className="p-0.5 rounded-lg flex items-center"
-              style={{
-                background: 'var(--bg-input)',
-                border: '1px solid var(--border-primary)',
-              }}
-            >
-              <button
-                onClick={() => setMode('monolith')}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition ${
-                  mode === 'monolith'
-                    ? 'bg-blue-600/30 text-blue-400 font-bold border border-blue-500/40'
-                    : 'text-gray-400 hover:text-white'
-                }`}
-              >
-                Monolith
-              </button>
-              <button
-                onClick={() => setMode('microservices')}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition ${
-                  mode === 'microservices'
-                    ? 'bg-blue-600/30 text-blue-400 font-bold border border-blue-500/40'
-                    : 'text-gray-400 hover:text-white'
-                }`}
-              >
-                Microservices
-              </button>
+        {/* Export OpenAPI 3.0 JSON Button */}
+        <button
+          onClick={handleExportOpenApi}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white shadow-sm transition"
+          style={{
+            background: 'linear-gradient(135deg, #06b6d4, #2563eb)',
+          }}
+        >
+          <Download className="w-3.5 h-3.5" />
+          <span>Export OpenAPI 3.0 JSON</span>
+        </button>
+      </div>
+
+      {/* 2. MAIN 2-COLUMN WORKSPACE: LEFT TREE + RIGHT RUNNER (Matching Photos 1 & 2) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+        {/* LEFT COLUMN: Endpoints Tree Explorer (lg:col-span-4) */}
+        <div
+          className="lg:col-span-4 rounded-2xl p-3.5 sm:p-4 transition-all flex flex-col justify-between h-full"
+          style={{
+            background: 'rgba(13, 18, 32, 0.85)',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.35)',
+          }}
+        >
+          <div>
+            {/* Search Input Bar */}
+            <div className="relative mb-3">
+              <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search endpoints (e.g. /auth, /users)..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-black/40 border border-white/5 text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-cyan-500/50 font-mono transition"
+              />
+            </div>
+
+            {/* Endpoints Group List */}
+            <div className="space-y-3 max-h-[580px] overflow-y-auto pr-1">
+              {Object.entries(groupedEndpoints).map(([tag, eps]) => (
+                <div key={tag} className="space-y-1">
+                  {/* Category Header */}
+                  <div className="flex items-center justify-between text-[10px] font-mono font-bold text-gray-400 uppercase tracking-wider px-1 py-1">
+                    <div className="flex items-center gap-1">
+                      <ChevronDown className="w-3 h-3 text-cyan-400" />
+                      <span>{tag}</span>
+                    </div>
+                    <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-white/5 text-cyan-400 font-bold border border-white/5">
+                      {eps.length}
+                    </span>
+                  </div>
+
+                  {/* Endpoints Pills in this Category */}
+                  <div className="space-y-1 pl-1.5">
+                    {eps.map(ep => {
+                      const isSelected = selectedEndpointId === ep.id;
+
+                      return (
+                        <div
+                          key={ep.id}
+                          onClick={() => setSelectedEndpointId(ep.id)}
+                          className={`group w-full flex items-center justify-between p-2 rounded-lg text-left transition cursor-pointer border ${
+                            isSelected
+                              ? 'bg-cyan-950/40 border-cyan-500/50 shadow-sm shadow-cyan-500/10'
+                              : 'bg-white/[0.02] border-white/5 hover:border-white/15 hover:bg-white/[0.04]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0 pr-1">
+                            {/* Method Badge */}
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider border shrink-0 ${getMethodBadgeClass(
+                                ep.method
+                              )}`}
+                            >
+                              {ep.method}
+                            </span>
+                            {/* Path */}
+                            <span
+                              className={`text-[11px] font-mono truncate ${
+                                isSelected ? 'text-white font-semibold' : 'text-gray-300'
+                              }`}
+                            >
+                              {ep.path}
+                            </span>
+                          </div>
+
+                          {/* Right Controls: Edit/Delete on Hover + Active Dot */}
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              onClick={(e) => handleOpenEditModal(ep, e)}
+                              className="p-1 rounded text-gray-500 hover:text-cyan-400 hover:bg-white/5 transition opacity-0 group-hover:opacity-100"
+                              title="Edit Endpoint"
+                            >
+                              <Edit2 className="w-3 h-3" />
+                            </button>
+                            <button
+                              onClick={(e) => handleDeleteEndpoint(ep.id, e)}
+                              className="p-1 rounded text-gray-500 hover:text-rose-400 hover:bg-white/5 transition opacity-0 group-hover:opacity-100"
+                              title="Delete Endpoint"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                            {isSelected && (
+                              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse ml-1" />
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 
-          <button
-            title="Architecture mode info"
-            className="w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-white transition"
-            style={{
-              background: 'var(--bg-input)',
-              border: '1px solid var(--border-primary)',
-            }}
-          >
-            <Info className="w-3.5 h-3.5" />
-          </button>
+          {/* Bottom Action: Add Endpoint Button + Summary Info */}
+          <div className="pt-3 mt-3 border-t border-white/5 flex items-center justify-between gap-2">
+            <span className="text-[10px] font-mono text-gray-500">
+              {endpoints.length} Routes Configured
+            </span>
+            <button
+              onClick={() => {
+                setModalForm({
+                  method: 'POST',
+                  path: '/api/v1/new-endpoint',
+                  summary: 'New API Endpoint',
+                  tag: 'CUSTOM SERVICES',
+                  authType: 'Bearer JWT',
+                  requestBody: '{\n  "name": "example"\n}'
+                });
+                setIsAddModalOpen(true);
+              }}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-cyan-400 bg-cyan-500/10 border border-cyan-500/30 hover:bg-cyan-500/20 transition"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Endpoint</span>
+            </button>
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: Active Selected Route Workspace (lg:col-span-8) */}
+        <div
+          className="lg:col-span-8 rounded-2xl p-4 sm:p-5 transition-all flex flex-col justify-between gap-4 h-full"
+          style={{
+            background: 'rgba(13, 18, 32, 0.85)',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+            boxShadow: '0 8px 30px rgba(0, 0, 0, 0.35)',
+          }}
+        >
+          <div className="space-y-3.5">
+            {/* Header: Route Summary & Auth Badge */}
+            <div className="flex flex-wrap items-start justify-between gap-2 pb-2 border-b border-white/5">
+              <div>
+                <span className="text-[9.5px] font-mono uppercase tracking-wider text-cyan-400 font-semibold block">
+                  ACTIVE SELECTED ROUTE
+                </span>
+                <h3 className="text-sm sm:text-base font-bold text-white tracking-wide mt-0.5">
+                  {activeEndpoint?.summary || 'API Endpoint'}
+                </h3>
+              </div>
+
+              {/* Auth Badge */}
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/40 border border-white/5 text-[10.5px] font-mono">
+                {authType !== 'None' ? (
+                  <>
+                    <Lock className="w-3 h-3 text-cyan-400" />
+                    <span className="text-cyan-300 font-semibold">Yes ({authType})</span>
+                  </>
+                ) : (
+                  <>
+                    <Unlock className="w-3 h-3 text-gray-500" />
+                    <span className="text-gray-400">Public (No Auth)</span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* URL Execution Bar */}
+            <div className="flex items-center gap-2 p-1.5 rounded-xl bg-black/50 border border-white/5">
+              {/* Method Badge */}
+              <span
+                className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold uppercase tracking-wider border shrink-0 ${getMethodBadgeClass(
+                  activeEndpoint?.method || 'POST'
+                )}`}
+              >
+                {activeEndpoint?.method || 'POST'}
+              </span>
+
+              {/* Full URL input */}
+              <input
+                type="text"
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+                className="flex-1 bg-transparent border-none text-xs font-mono text-gray-200 focus:outline-none px-2"
+              />
+
+              {/* Send Request Button (Gradient matching Photo 1) */}
+              <button
+                onClick={handleSendRequest}
+                disabled={isSending}
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-bold text-white shadow-sm transition shrink-0 active:scale-95 disabled:opacity-50"
+                style={{
+                  background: 'linear-gradient(135deg, #06b6d4, #2563eb)',
+                }}
+              >
+                {isSending ? (
+                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <Send className="w-3.5 h-3.5" />
+                )}
+                <span>Send Request</span>
+              </button>
+            </div>
+
+            {/* Configuration Controls Row: Auth & Response Code Dropdowns */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              {/* Request Authorization */}
+              <div className="space-y-1">
+                <label className="text-[10px] font-mono uppercase tracking-wider text-gray-400 font-semibold block">
+                  REQUEST AUTHORIZATION
+                </label>
+                <select
+                  value={authType}
+                  onChange={(e) => setAuthType(e.target.value)}
+                  className="w-full px-3 py-1.5 rounded-lg bg-black/40 border border-white/5 text-xs font-mono text-gray-200 focus:outline-none focus:border-cyan-500/50"
+                >
+                  <option value="Bearer JWT Token">Bearer JWT Token</option>
+                  <option value="API Key (X-API-KEY)">API Key (X-API-KEY)</option>
+                  <option value="OAuth 2.0 Token">OAuth 2.0 Token</option>
+                  <option value="None">None (Public)</option>
+                </select>
+              </div>
+
+              {/* Simulated Server Response Code */}
+              <div className="space-y-1">
+                <label className="text-[10px] font-mono uppercase tracking-wider text-gray-400 font-semibold block">
+                  SIMULATED SERVER RESPONSE CODE
+                </label>
+                <select
+                  value={responseCode}
+                  onChange={(e) => setResponseCode(Number(e.target.value))}
+                  className="w-full px-3 py-1.5 rounded-lg bg-black/40 border border-white/5 text-xs font-mono text-gray-200 focus:outline-none focus:border-cyan-500/50"
+                >
+                  <option value={200}>200 OK (Success)</option>
+                  <option value={201}>201 Created</option>
+                  <option value={400}>400 Bad Request</option>
+                  <option value={401}>401 Unauthorized</option>
+                  <option value={404}>404 Not Found</option>
+                  <option value={500}>500 Internal Error</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Request Tabs Bar: Request Body (JSON), Headers, Params */}
+            <div className="flex items-center gap-2 pt-1 border-b border-white/5">
+              <button
+                onClick={() => setRequestTab('body')}
+                className={`px-3 py-1 rounded-t-lg text-xs font-medium transition ${
+                  requestTab === 'body'
+                    ? 'bg-cyan-500/20 text-cyan-400 border-b-2 border-cyan-400 font-semibold'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                Request Body (JSON)
+              </button>
+              <button
+                onClick={() => setRequestTab('headers')}
+                className={`px-3 py-1 rounded-t-lg text-xs font-medium transition ${
+                  requestTab === 'headers'
+                    ? 'bg-cyan-500/20 text-cyan-400 border-b-2 border-cyan-400 font-semibold'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                Headers ({Object.keys(activeEndpoint?.requestHeaders || {}).length || 2})
+              </button>
+              <button
+                onClick={() => setRequestTab('params')}
+                className={`px-3 py-1 rounded-t-lg text-xs font-medium transition ${
+                  requestTab === 'params'
+                    ? 'bg-cyan-500/20 text-cyan-400 border-b-2 border-cyan-400 font-semibold'
+                    : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                Params (Query)
+              </button>
+            </div>
+
+            {/* Request Payload Area (Editable dark code block) */}
+            <div>
+              {requestTab === 'body' && (
+                <textarea
+                  rows={4}
+                  value={requestBodyText}
+                  onChange={(e) => setRequestBodyText(e.target.value)}
+                  className="w-full p-3 rounded-xl bg-black/60 border border-white/5 text-xs font-mono text-cyan-300 leading-relaxed focus:outline-none focus:border-cyan-500/50 resize-y"
+                  placeholder="{}"
+                />
+              )}
+
+              {requestTab === 'headers' && (
+                <div className="p-3 rounded-xl bg-black/60 border border-white/5 text-xs font-mono space-y-1.5 max-h-[140px] overflow-y-auto">
+                  {Object.entries(activeEndpoint?.requestHeaders || { 'Content-Type': 'application/json' }).map(
+                    ([k, v]) => (
+                      <div key={k} className="flex items-center justify-between">
+                        <span className="text-gray-400 font-semibold">{k}:</span>
+                        <span className="text-cyan-300">{v}</span>
+                      </div>
+                    )
+                  )}
+                </div>
+              )}
+
+              {requestTab === 'params' && (
+                <div className="p-3 rounded-xl bg-black/60 border border-white/5 text-xs font-mono max-h-[140px] overflow-y-auto">
+                  {activeEndpoint?.queryParams && activeEndpoint.queryParams.length > 0 ? (
+                    activeEndpoint.queryParams.map(p => (
+                      <div key={p.name} className="flex items-center justify-between py-1 border-b border-white/5 last:border-none">
+                        <span className="text-cyan-300">{p.name} ({p.type})</span>
+                        <span className="text-gray-400 text-[11px]">{p.description}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <span className="text-gray-500 italic">No query parameters required for this endpoint.</span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* 3. RESPONSE OUTPUT & MULTI-LANGUAGE SDK SECTION (Photo 2) */}
+            <div className="pt-2 border-t border-white/5 space-y-2.5">
+              {/* Output Sub-Tabs Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1 p-0.5 rounded-lg bg-black/40 border border-white/5">
+                  <button
+                    onClick={() => setBottomTab('response')}
+                    className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition ${
+                      bottomTab === 'response'
+                        ? 'bg-cyan-500/20 text-cyan-400 font-semibold'
+                        : 'text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    <Sparkles className="w-3 h-3 text-cyan-400" />
+                    <span>Response Output</span>
+                  </button>
+
+                  <button
+                    onClick={() => setBottomTab('curl')}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition ${
+                      bottomTab === 'curl' ? 'bg-cyan-500/20 text-cyan-400 font-semibold' : 'text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    &gt;_ cURL
+                  </button>
+
+                  <button
+                    onClick={() => setBottomTab('js')}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition ${
+                      bottomTab === 'js' ? 'bg-cyan-500/20 text-cyan-400 font-semibold' : 'text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    JavaScript
+                  </button>
+
+                  <button
+                    onClick={() => setBottomTab('react')}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition ${
+                      bottomTab === 'react' ? 'bg-cyan-500/20 text-cyan-400 font-semibold' : 'text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    React Query
+                  </button>
+
+                  <button
+                    onClick={() => setBottomTab('python')}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition ${
+                      bottomTab === 'python' ? 'bg-cyan-500/20 text-cyan-400 font-semibold' : 'text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    Python
+                  </button>
+                </div>
+
+                {/* Copy Button */}
+                <button
+                  onClick={() => {
+                    if (bottomTab === 'response') handleCopyCode(JSON.stringify(simulatedResponse, null, 2));
+                    else if (bottomTab === 'curl') handleCopyCode(activeEndpoint?.curlExample || '');
+                    else if (bottomTab === 'js') handleCopyCode(activeEndpoint?.jsSnippet || '');
+                    else if (bottomTab === 'react') handleCopyCode(activeEndpoint?.reactQuerySnippet || '');
+                    else if (bottomTab === 'python') handleCopyCode(activeEndpoint?.pythonSnippet || '');
+                  }}
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-mono text-gray-300 hover:text-white bg-white/[0.04] border border-white/5 transition"
+                >
+                  {copiedResponse ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-gray-400" />}
+                  <span>{copiedResponse ? 'Copied!' : 'Copy Response'}</span>
+                </button>
+              </div>
+
+              {/* Metadata Bar (Photo 2) */}
+              <div className="flex items-center justify-between text-[10.5px] font-mono px-1">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-white/5 text-gray-400 border border-white/5">
+                    ● SIMULATION MODE
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded text-[9px] font-bold ${
+                      responseCode >= 200 && responseCode < 300
+                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                        : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                    }`}
+                  >
+                    Status: {responseCode} {responseCode === 200 ? 'OK (Success)' : responseCode === 201 ? 'Created' : 'Error'}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3 text-gray-400">
+                  <span>⏱ {responseLatency}ms</span>
+                  <span>Size: {responseSize}</span>
+                </div>
+              </div>
+
+              {/* Output Content Container (Photo 2) */}
+              <div className="rounded-xl p-3.5 bg-black/70 border border-white/5 max-h-[220px] overflow-y-auto">
+                {bottomTab === 'response' && (
+                  <pre className="text-xs font-mono text-cyan-300/95 leading-relaxed overflow-x-auto">
+                    {JSON.stringify(simulatedResponse, null, 2)}
+                  </pre>
+                )}
+                {bottomTab === 'curl' && (
+                  <pre className="text-xs font-mono text-amber-300/90 leading-relaxed overflow-x-auto">
+                    {activeEndpoint?.curlExample}
+                  </pre>
+                )}
+                {bottomTab === 'js' && (
+                  <pre className="text-xs font-mono text-emerald-300/90 leading-relaxed overflow-x-auto">
+                    {activeEndpoint?.jsSnippet}
+                  </pre>
+                )}
+                {bottomTab === 'react' && (
+                  <pre className="text-xs font-mono text-cyan-300/90 leading-relaxed overflow-x-auto">
+                    {activeEndpoint?.reactQuerySnippet}
+                  </pre>
+                )}
+                {bottomTab === 'python' && (
+                  <pre className="text-xs font-mono text-blue-300/90 leading-relaxed overflow-x-auto">
+                    {activeEndpoint?.pythonSnippet}
+                  </pre>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Main 2-Column Grid matching Image 3 */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left Column: ENDPOINTS LIST (4 cols) */}
-        <div
-          className="lg:col-span-4 rounded-2xl p-4 flex flex-col space-y-4"
-          style={{
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border-primary)',
-            boxShadow: 'var(--shadow-card)',
-          }}
-        >
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold tracking-wider uppercase text-gray-300">
-              ENDPOINTS LIST
-            </h3>
-          </div>
-
-          {/* Search bar & filter icon */}
-          <div className="flex items-center gap-2">
-            <div
-              className="flex-1 flex items-center gap-2 px-3 py-2 rounded-xl text-xs"
-              style={{
-                background: 'var(--bg-input)',
-                border: '1px solid var(--border-primary)',
-              }}
-            >
-              <Search className="w-3.5 h-3.5 text-gray-500" />
-              <input
-                type="text"
-                placeholder="Search endpoints..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-transparent text-xs text-white placeholder-gray-500 focus:outline-none"
-              />
-            </div>
-            <button
-              className="p-2 rounded-xl text-gray-400 hover:text-white transition"
-              style={{
-                background: 'var(--bg-input)',
-                border: '1px solid var(--border-primary)',
-              }}
-            >
-              <Filter className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Endpoint Cards List */}
-          <div className="space-y-2.5 flex-1 overflow-y-auto max-h-[580px] pr-1">
-            {filteredEndpoints.map((ep) => {
-              const isActive = ep.id === selectedEndpointId;
-              const displayMethod = ep.method === 'DELETE' ? 'DEL' : ep.method;
-
-              return (
-                <div
-                  key={ep.id}
-                  onClick={() => setSelectedEndpointId(ep.id)}
-                  className="rounded-xl p-3 cursor-pointer transition-all relative group"
-                  style={{
-                    background: isActive
-                      ? 'linear-gradient(135deg, rgba(76, 110, 245, 0.12), rgba(168, 85, 247, 0.08))'
-                      : 'var(--bg-input)',
-                    border: isActive
-                      ? '1px solid #7c3aed'
-                      : '1px solid var(--border-primary)',
-                    boxShadow: isActive ? '0 0 12px rgba(124, 58, 237, 0.25)' : 'none',
-                  }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold shrink-0 ${getMethodBadgeClass(displayMethod)}`}
-                      >
-                        {displayMethod}
-                      </span>
-                      <span className="font-mono text-xs font-semibold text-white truncate">
-                        {ep.path}
-                      </span>
-                    </div>
-
-                    {/* Active glowing dot indicator */}
-                    {isActive && (
-                      <span className="w-2 h-2 rounded-full bg-purple-500 shadow-[0_0_8px_#a855f7] shrink-0" />
-                    )}
-                  </div>
-                  <p className="text-[11px] text-gray-400 mt-1 truncate">
-                    {ep.summary}
-                  </p>
-                </div>
-              );
-            })}
-
-            {/* + Add New Endpoint dashed button matching Image 3 */}
-            <button
-              onClick={() => {
-                const newId = `custom-ep-${Date.now()}`;
-                data.endpoints.push({
-                  id: newId,
-                  method: 'POST',
-                  path: '/api/v1/custom/endpoint',
-                  summary: 'Custom developer endpoint',
-                  tag: 'CUSTOM',
-                  authRequired: false,
-                  sampleRequestBody: { test: true },
-                  sampleResponseStatus: 200,
-                  sampleResponseBody: { success: true, message: 'Custom endpoint response' },
-                  curlExample: 'curl -X POST /api/v1/custom/endpoint'
-                });
-                setSelectedEndpointId(newId);
-              }}
-              className="w-full py-3 rounded-xl border border-dashed border-gray-700 hover:border-purple-500/60 text-xs font-medium text-gray-400 hover:text-purple-400 transition flex items-center justify-center gap-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add New Endpoint</span>
-            </button>
-          </div>
+      {/* 4. FLOATING TOAST NOTIFICATION (Photo 2 bottom right) */}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 p-3 px-4 rounded-xl bg-cyan-950/90 border border-cyan-500/50 shadow-2xl backdrop-blur-md animate-fadeIn text-xs font-mono text-cyan-200">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{toastMessage}</span>
+          <button onClick={() => setToastMessage(null)} className="ml-2 text-gray-400 hover:text-white">
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
+      )}
 
-        {/* Right Column: Testing & Response (8 cols) */}
-        <div className="lg:col-span-8 space-y-5">
-          {/* Top Panel: REQUEST TESTING PANEL */}
-          <div
-            className="rounded-2xl p-5 space-y-4"
-            style={{
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border-primary)',
-              boxShadow: 'var(--shadow-card)',
-            }}
-          >
-            <h3 className="text-xs font-bold tracking-wider uppercase text-gray-300">
-              REQUEST TESTING PANEL
-            </h3>
-
-            {/* Method dropdown + URL input */}
-            <div
-              className="flex items-center rounded-xl overflow-hidden"
-              style={{
-                background: 'var(--bg-input)',
-                border: '1px solid var(--border-primary)',
-              }}
-            >
-              <div
-                className="px-3.5 py-2.5 flex items-center gap-1.5 text-xs font-mono font-bold text-purple-400"
-                style={{
-                  borderRight: '1px solid var(--border-primary)',
-                  background: 'rgba(168, 85, 247, 0.08)',
-                }}
-              >
-                <span>{activeEndpoint?.method || 'POST'}</span>
-                <ChevronDown className="w-3.5 h-3.5 text-gray-500" />
-              </div>
-              <input
-                type="text"
-                readOnly
-                value={activeEndpoint?.path || '/api/v1/orders/create'}
-                className="w-full px-3.5 py-2.5 bg-transparent font-mono text-xs text-white focus:outline-none"
-              />
+      {/* 5. EDIT ENDPOINT MODAL */}
+      {editingEndpoint && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="w-full max-w-lg rounded-2xl p-5 bg-[#0d1220] border border-cyan-500/30 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-white/5">
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <Edit2 className="w-4 h-4 text-cyan-400" />
+                <span>Edit API Route Specification</span>
+              </h3>
+              <button onClick={() => setEditingEndpoint(null)} className="text-gray-400 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            {/* Headers row & code box */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-gray-300">Headers</span>
-                <span className="text-[11px] text-gray-400 font-mono flex items-center gap-1">
-                  Content-Type: <span className="text-purple-400">application/json</span>
-                  <ChevronDown className="w-3 h-3 text-gray-500" />
-                </span>
-              </div>
-              <div
-                className="rounded-xl p-3 font-mono text-xs"
-                style={{
-                  background: 'var(--bg-input)',
-                  border: '1px solid var(--border-primary)',
-                }}
-              >
-                <div className="flex">
-                  <span className="w-6 select-none text-gray-600 text-right pr-3 shrink-0">1</span>
-                  <span className="text-gray-300">
-                    &#123; <span className="text-amber-400">&quot;Authorization&quot;</span>: <span className="text-emerald-400">&quot;Bearer token_xyz&quot;</span> &#125;
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Body (JSON) */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-gray-300">Body (JSON)</span>
-                <Maximize2 className="w-3.5 h-3.5 text-gray-500 cursor-pointer hover:text-white" />
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="text-gray-400 font-mono block mb-1">HTTP METHOD</label>
+                <select
+                  value={modalForm.method}
+                  onChange={(e: any) => setModalForm(prev => ({ ...prev, method: e.target.value }))}
+                  className="w-full p-2 rounded-lg bg-black/50 border border-white/10 text-white font-mono"
+                >
+                  <option value="GET">GET</option>
+                  <option value="POST">POST</option>
+                  <option value="PUT">PUT</option>
+                  <option value="DELETE">DELETE</option>
+                  <option value="PATCH">PATCH</option>
+                </select>
               </div>
 
-              <div
-                className="rounded-xl p-3 font-mono text-xs"
-                style={{
-                  background: 'var(--bg-input)',
-                  border: '1px solid var(--border-primary)',
-                }}
-              >
+              <div>
+                <label className="text-gray-400 font-mono block mb-1">ENDPOINT PATH</label>
+                <input
+                  type="text"
+                  value={modalForm.path}
+                  onChange={(e) => setModalForm(prev => ({ ...prev, path: e.target.value }))}
+                  className="w-full p-2 rounded-lg bg-black/50 border border-white/10 text-white font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="text-gray-400 font-mono block mb-1">SUMMARY / RESPONSIBILITY</label>
+                <input
+                  type="text"
+                  value={modalForm.summary}
+                  onChange={(e) => setModalForm(prev => ({ ...prev, summary: e.target.value }))}
+                  className="w-full p-2 rounded-lg bg-black/50 border border-white/10 text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-gray-400 font-mono block mb-1">TAG / CATEGORY</label>
+                <input
+                  type="text"
+                  value={modalForm.tag}
+                  onChange={(e) => setModalForm(prev => ({ ...prev, tag: e.target.value }))}
+                  className="w-full p-2 rounded-lg bg-black/50 border border-white/10 text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-gray-400 font-mono block mb-1">SAMPLE REQUEST BODY (JSON)</label>
                 <textarea
-                  value={bodyText}
-                  onChange={(e) => setBodyText(e.target.value)}
-                  rows={4}
-                  className="w-full bg-transparent font-mono text-xs text-gray-200 focus:outline-none resize-none"
-                  style={{ lineHeight: '1.6' }}
+                  rows={3}
+                  value={modalForm.requestBody}
+                  onChange={(e) => setModalForm(prev => ({ ...prev, requestBody: e.target.value }))}
+                  className="w-full p-2 rounded-lg bg-black/50 border border-white/10 text-cyan-300 font-mono"
                 />
               </div>
             </div>
 
-            {/* Action buttons: Send Test Request + Copy curl */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/5">
               <button
-                onClick={handleSendTestRequest}
-                disabled={isSending}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white transition-all shadow-lg shadow-blue-600/20"
-                style={{
-                  background: 'linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)',
-                }}
+                onClick={() => setEditingEndpoint(null)}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white"
               >
-                <Rocket className="w-4 h-4" />
-                <span>{isSending ? 'Sending Request...' : 'Send Test Request'}</span>
+                Cancel
               </button>
-
               <button
-                onClick={handleCopyCurl}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition text-gray-300 hover:text-white"
-                style={{
-                  background: 'rgba(255, 255, 255, 0.04)',
-                  border: '1px solid var(--border-primary)',
-                }}
+                onClick={handleSaveEdit}
+                className="px-4 py-1.5 rounded-lg text-xs font-bold text-white bg-cyan-600 hover:bg-cyan-500 shadow transition"
               >
-                {copiedCurl ? (
-                  <>
-                    <Check className="w-4 h-4 text-emerald-400" />
-                    <span className="text-emerald-400">cURL Copied!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4 text-gray-400" />
-                    <span>Copy curl</span>
-                  </>
-                )}
+                Save Changes
               </button>
-            </div>
-          </div>
-
-          {/* Bottom Panel: SIMULATED RESPONSE */}
-          <div
-            className="rounded-2xl p-5 space-y-4"
-            style={{
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border-primary)',
-              boxShadow: 'var(--shadow-card)',
-            }}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <h3 className="text-xs font-bold tracking-wider uppercase text-gray-300">
-                  SIMULATED RESPONSE
-                </h3>
-                <span className="text-xs font-mono font-medium text-emerald-400">
-                  ({responseStatus} Created - {responseLatency}ms)
-                </span>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <span className="px-2.5 py-0.5 rounded-md font-mono text-[10px] font-bold bg-emerald-600/15 text-emerald-400 border border-emerald-500/30">
-                  {responseStatus} Created
-                </span>
-                <span className="text-[11px] font-mono text-gray-400">
-                  ⏱ {responseLatency}ms
-                </span>
-                <button
-                  onClick={handleCopyResponse}
-                  title="Copy Response JSON"
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition"
-                >
-                  {copiedResponse ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                </button>
-                <button
-                  title="Fullscreen"
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition"
-                >
-                  <Maximize2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Syntax Highlighted Response Body with Line Numbers */}
-            <div
-              className="rounded-xl p-4 font-mono text-xs overflow-x-auto"
-              style={{
-                background: 'var(--bg-input)',
-                border: '1px solid var(--border-primary)',
-              }}
-            >
-              {renderHighlightedJson(responseData)}
             </div>
           </div>
         </div>
-      </div>
+      )}
+
+      {/* 6. ADD ENDPOINT MODAL */}
+      {isAddModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="w-full max-w-lg rounded-2xl p-5 bg-[#0d1220] border border-cyan-500/30 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-white/5">
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <Plus className="w-4 h-4 text-cyan-400" />
+                <span>Create New API Endpoint</span>
+              </h3>
+              <button onClick={() => setIsAddModalOpen(false)} className="text-gray-400 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="text-gray-400 font-mono block mb-1">HTTP METHOD</label>
+                <select
+                  value={modalForm.method}
+                  onChange={(e: any) => setModalForm(prev => ({ ...prev, method: e.target.value }))}
+                  className="w-full p-2 rounded-lg bg-black/50 border border-white/10 text-white font-mono"
+                >
+                  <option value="GET">GET</option>
+                  <option value="POST">POST</option>
+                  <option value="PUT">PUT</option>
+                  <option value="DELETE">DELETE</option>
+                  <option value="PATCH">PATCH</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-gray-400 font-mono block mb-1">ENDPOINT PATH</label>
+                <input
+                  type="text"
+                  value={modalForm.path}
+                  onChange={(e) => setModalForm(prev => ({ ...prev, path: e.target.value }))}
+                  className="w-full p-2 rounded-lg bg-black/50 border border-white/10 text-white font-mono"
+                  placeholder="/api/v1/resource"
+                />
+              </div>
+
+              <div>
+                <label className="text-gray-400 font-mono block mb-1">SUMMARY</label>
+                <input
+                  type="text"
+                  value={modalForm.summary}
+                  onChange={(e) => setModalForm(prev => ({ ...prev, summary: e.target.value }))}
+                  className="w-full p-2 rounded-lg bg-black/50 border border-white/10 text-white"
+                  placeholder="Describe endpoint action"
+                />
+              </div>
+
+              <div>
+                <label className="text-gray-400 font-mono block mb-1">CATEGORY TAG</label>
+                <input
+                  type="text"
+                  value={modalForm.tag}
+                  onChange={(e) => setModalForm(prev => ({ ...prev, tag: e.target.value }))}
+                  className="w-full p-2 rounded-lg bg-black/50 border border-white/10 text-white"
+                  placeholder="CUSTOM SERVICES"
+                />
+              </div>
+
+              <div>
+                <label className="text-gray-400 font-mono block mb-1">REQUEST BODY (JSON)</label>
+                <textarea
+                  rows={3}
+                  value={modalForm.requestBody}
+                  onChange={(e) => setModalForm(prev => ({ ...prev, requestBody: e.target.value }))}
+                  className="w-full p-2 rounded-lg bg-black/50 border border-white/10 text-cyan-300 font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/5">
+              <button
+                onClick={() => setIsAddModalOpen(false)}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveAdd}
+                className="px-4 py-1.5 rounded-lg text-xs font-bold text-white bg-cyan-600 hover:bg-cyan-500 shadow transition"
+              >
+                Add Endpoint
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

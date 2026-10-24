@@ -4,23 +4,21 @@ import React from 'react';
 import { ActiveTab } from '@/types/blueprint';
 import {
   Sparkles,
-  LayoutDashboard,
-  FolderKanban,
+  Home as HomeIcon,
   Layers,
   Database,
   ListTree,
   Code2,
   Cloud,
   Server,
-  CheckSquare,
   FileText,
-  Settings,
-  GraduationCap,
   ChevronLeft,
   ChevronRight,
   User,
   Moon,
-  Bot
+  Sun,
+  Bot,
+  Shield
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -28,9 +26,10 @@ interface SidebarProps {
   onSelectTab: (tab: ActiveTab) => void;
   engineUsed: 'gemini-live' | 'deterministic-fallback';
   onOpenSettings: () => void;
-  onOpenViva: () => void;
   collapsed: boolean;
   onToggleCollapse: () => void;
+  theme?: 'dark' | 'light';
+  onToggleTheme?: () => void;
 }
 
 interface NavItem {
@@ -40,15 +39,13 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'requirements', label: 'Projects', icon: FolderKanban },
+  { id: 'projects', label: 'Home', icon: HomeIcon },
   { id: 'architecture', label: 'Architecture', icon: Layers },
   { id: 'database', label: 'Database', icon: Database },
-  { id: 'api-endpoints', label: 'API Endpoints', icon: ListTree },
   { id: 'api', label: 'API Playground', icon: Code2 },
   { id: 'costs', label: 'Cloud Costs', icon: Cloud },
-  { id: 'deployment', label: 'Deployment', icon: Server },
-  { id: 'testing', label: 'Testing', icon: CheckSquare },
+  { id: 'security', label: 'Security & Compliance', icon: Shield },
+  { id: 'deployment', label: 'DevOps', icon: Server },
   { id: 'export', label: 'Documents', icon: FileText },
 ];
 
@@ -57,25 +54,27 @@ export default function Sidebar({
   onSelectTab,
   engineUsed,
   onOpenSettings,
-  onOpenViva,
   collapsed,
   onToggleCollapse,
+  theme = 'dark',
+  onToggleTheme,
 }: SidebarProps) {
   const isLive = engineUsed === 'gemini-live';
+  const isLight = theme === 'light';
 
   return (
     <aside
       className="flex flex-col h-screen sticky top-0 z-40 transition-all duration-300 shrink-0 select-none"
       style={{
         width: collapsed ? '68px' : '230px',
-        background: '#090d16',
-        borderRight: '1px solid rgba(255, 255, 255, 0.08)',
+        background: isLight ? '#ffffff' : '#090d16',
+        borderRight: isLight ? '1px solid #e2e8f0' : '1px solid rgba(255, 255, 255, 0.08)',
       }}
     >
-      {/* Brand Header matching Image 3 & 4 */}
+      {/* Brand Header */}
       <div
         className="flex items-center gap-3 px-4 h-16 shrink-0"
-        style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.06)' }}
+        style={{ borderBottom: isLight ? '1px solid #f1f5f9' : '1px solid rgba(255, 255, 255, 0.06)' }}
       >
         <div
           className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-blue-600/30"
@@ -87,17 +86,17 @@ export default function Sidebar({
         </div>
         {!collapsed && (
           <div className="flex flex-col min-w-0">
-            <span className="font-extrabold text-sm tracking-tight text-white">
+            <span className={`font-extrabold text-sm tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
               AI Architect
             </span>
-            <span className="text-[10px] text-gray-400 truncate">
+            <span className={`text-[10px] truncate ${isLight ? 'text-slate-500' : 'text-gray-400'}`}>
               ZENITH Platform
             </span>
           </div>
         )}
       </div>
 
-      {/* Navigation List matching Image 3 & 4 */}
+      {/* Navigation List */}
       <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-1">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -115,125 +114,109 @@ export default function Sidebar({
                 background: isActive
                   ? 'linear-gradient(135deg, #2563eb, #4f46e5)'
                   : 'transparent',
-                color: isActive ? '#ffffff' : '#9ca3af',
+                color: isActive ? '#ffffff' : (isLight ? '#475569' : '#9ca3af'),
                 boxShadow: isActive ? '0 4px 14px rgba(37, 99, 235, 0.35)' : 'none',
               }}
               onMouseEnter={(e) => {
                 if (!isActive) {
-                  e.currentTarget.style.background = 'rgba(255, 255, 255, 0.04)';
-                  e.currentTarget.style.color = '#ffffff';
+                  e.currentTarget.style.background = isLight ? '#f1f5f9' : 'rgba(255, 255, 255, 0.04)';
+                  e.currentTarget.style.color = isLight ? '#0f172a' : '#ffffff';
                 }
               }}
               onMouseLeave={(e) => {
                 if (!isActive) {
                   e.currentTarget.style.background = 'transparent';
-                  e.currentTarget.style.color = '#9ca3af';
+                  e.currentTarget.style.color = isLight ? '#475569' : '#9ca3af';
                 }
               }}
             >
               <Icon
                 className="w-4 h-4 shrink-0 transition-transform group-hover:scale-105"
                 style={{
-                  color: isActive ? '#ffffff' : '#9ca3af',
+                  color: isActive ? '#ffffff' : (isLight ? '#64748b' : '#9ca3af'),
                 }}
               />
 
               {!collapsed && (
-                <span className="text-xs font-medium truncate flex-1 text-left">
+                <span className="text-xs font-semibold truncate flex-1 text-left">
                   {item.label}
                 </span>
               )}
             </button>
           );
         })}
-
-        {/* Settings Button */}
-        <button
-          onClick={onOpenSettings}
-          title={collapsed ? 'Settings' : undefined}
-          className={`w-full flex items-center gap-3 rounded-xl transition-all duration-150 text-gray-400 hover:text-white hover:bg-white/[0.04] ${
-            collapsed ? 'justify-center px-0 py-2.5' : 'px-3.5 py-2.5'
-          }`}
-        >
-          <Settings className="w-4 h-4 shrink-0" />
-          {!collapsed && (
-            <span className="text-xs font-medium truncate flex-1 text-left">
-              Settings
-            </span>
-          )}
-        </button>
-
-        {/* Viva Defense Dossier button */}
-        <button
-          onClick={onOpenViva}
-          title={collapsed ? 'Viva Defense Dossier' : undefined}
-          className={`w-full flex items-center gap-3 rounded-xl transition-all duration-150 text-gray-400 hover:text-white hover:bg-white/[0.04] ${
-            collapsed ? 'justify-center px-0 py-2.5' : 'px-3.5 py-2.5'
-          }`}
-        >
-          <GraduationCap className="w-4 h-4 shrink-0 text-blue-400" />
-          {!collapsed && (
-            <span className="text-xs font-medium truncate flex-1 text-left text-blue-400">
-              Viva Defense
-            </span>
-          )}
-        </button>
       </nav>
 
-      {/* Bottom Section matching Image 3 */}
+      {/* Bottom Section */}
       <div
         className="shrink-0 p-3 space-y-2"
-        style={{ borderTop: '1px solid rgba(255, 255, 255, 0.06)' }}
+        style={{ borderTop: isLight ? '1px solid #f1f5f9' : '1px solid rgba(255, 255, 255, 0.06)' }}
       >
-        {/* Dark Mode toggle matching Image 3 */}
-        <div
-          className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-gray-400 hover:text-white transition ${
+        {/* Dark / Light Mode toggle */}
+        <button
+          onClick={onToggleTheme}
+          title={collapsed ? (isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode') : undefined}
+          className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition cursor-pointer select-none ${
             collapsed ? 'justify-center px-0' : ''
+          } ${
+            isLight
+              ? 'text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 shadow-sm'
+              : 'text-gray-300 hover:text-white bg-white/[0.03] hover:bg-white/[0.08] border border-white/5'
           }`}
-          style={{ background: 'rgba(255, 255, 255, 0.02)' }}
         >
-          <Moon className="w-4 h-4 shrink-0 text-blue-400" />
-          {!collapsed && <span className="text-xs font-medium">Dark Mode</span>}
-        </div>
+          {isLight ? (
+            <>
+              <Moon className="w-4 h-4 shrink-0 text-blue-600" />
+              {!collapsed && <span className="text-xs font-semibold">Dark Mode</span>}
+            </>
+          ) : (
+            <>
+              <Sun className="w-4 h-4 shrink-0 text-amber-400" />
+              {!collapsed && <span className="text-xs font-semibold">Light Mode</span>}
+            </>
+          )}
+        </button>
 
-        {/* User Profile Card matching Image 3 */}
+        {/* User Profile Card */}
         <div
-          className={`flex items-center gap-3 rounded-xl p-2 transition cursor-pointer hover:bg-white/[0.04] ${
+          className={`flex items-center gap-3 rounded-xl p-2 transition cursor-pointer ${
             collapsed ? 'justify-center p-1' : ''
+          } ${
+            isLight
+              ? 'bg-slate-50 border border-slate-200 hover:bg-slate-100'
+              : 'bg-white/[0.02] border border-white/[0.04] hover:bg-white/[0.05]'
           }`}
-          style={{
-            background: 'rgba(255, 255, 255, 0.02)',
-            border: '1px solid rgba(255, 255, 255, 0.04)',
-          }}
           onClick={onOpenSettings}
         >
           <div
-            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-white font-bold text-xs"
+            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-white font-bold text-xs shadow-sm"
             style={{
               background: 'linear-gradient(135deg, #6366f1, #a855f7)',
             }}
           >
-            D
+            A
           </div>
           {!collapsed && (
             <div className="flex flex-col min-w-0 flex-1">
-              <span className="text-xs font-bold text-white truncate">
-                Dheeraj
+              <span className={`text-xs font-bold truncate ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                System Architect
               </span>
-              <span className="text-[10px] text-gray-400 truncate">
-                dheeraj@example.com
+              <span className={`text-[10px] truncate ${isLight ? 'text-slate-500' : 'text-gray-400'}`}>
+                architect@zenith.ai
               </span>
             </div>
           )}
           {!collapsed && (
-            <ChevronRight className="w-3.5 h-3.5 text-gray-500" />
+            <ChevronRight className={`w-3.5 h-3.5 ${isLight ? 'text-slate-400' : 'text-gray-500'}`} />
           )}
         </div>
 
         {/* Collapse toggle */}
         <button
           onClick={onToggleCollapse}
-          className="w-full flex items-center justify-center py-1 text-gray-500 hover:text-gray-300 transition text-[10px]"
+          className={`w-full flex items-center justify-center py-1 transition text-[10px] ${
+            isLight ? 'text-slate-400 hover:text-slate-700' : 'text-gray-500 hover:text-gray-300'
+          }`}
         >
           {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
         </button>

@@ -36,59 +36,37 @@ export default function ApiEndpointsView({ data, blueprintTitle, onOpenPlaygroun
     setTimeout(() => setCopiedSwagger(false), 2000);
   };
 
-  // Group endpoints by category / tag
-  const categories: { name: string; subtitle: string; icon: React.ElementType; color: string; endpoints: ApiEndpoint[] }[] = [
-    {
-      name: 'AUTHENTICATION & USERS',
-      subtitle: 'APIs to manage user authentication and profiles.',
-      icon: Shield,
-      color: '#a855f7', // purple
-      endpoints: data.endpoints.filter(e =>
-        e.tag.toUpperCase().includes('AUTH') ||
-        e.path.includes('/auth') ||
-        e.path.includes('/user')
-      )
-    },
-    {
-      name: 'LIVE ORDERING & MENU',
-      subtitle: 'APIs to handle menu, orders and real-time kitchen updates.',
-      icon: UtensilsCrossed,
-      color: '#f97316', // orange
-      endpoints: data.endpoints.filter(e =>
-        e.tag.toUpperCase().includes('ORDER') ||
-        e.tag.toUpperCase().includes('MENU') ||
-        e.path.includes('/orders') ||
-        e.path.includes('/menu') ||
-        e.path.includes('/kitchen') ||
-        e.path.includes('/cart')
-      )
-    },
-    {
-      name: 'TABLE RESERVATIONS',
-      subtitle: 'APIs to handle table booking and availability.',
-      icon: Calendar,
-      color: '#3b82f6', // blue
-      endpoints: data.endpoints.filter(e =>
-        e.tag.toUpperCase().includes('TABLE') ||
-        e.tag.toUpperCase().includes('RESERVATION') ||
-        e.path.includes('/tables') ||
-        e.path.includes('/booking')
-      )
+  // Dynamically group endpoints by declared tags or path context
+  const tagMap = new Map<string, ApiEndpoint[]>();
+  data.endpoints.forEach((ep) => {
+    const rawTag = ep.tag || (ep.path.includes('/auth') ? 'Authentication' : 'Core Services');
+    if (!tagMap.has(rawTag)) {
+      tagMap.set(rawTag, []);
     }
-  ];
+    tagMap.get(rawTag)!.push(ep);
+  });
 
-  // Also include any uncategorized endpoints in an extra group if applicable
-  const categorizedIds = new Set(categories.flatMap(c => c.endpoints.map(e => e.id)));
-  const remainingEndpoints = data.endpoints.filter(e => !categorizedIds.has(e.id));
-  if (remainingEndpoints.length > 0) {
-    categories.push({
-      name: 'GENERAL PLATFORM & CORE SERVICES',
-      subtitle: 'Core operational endpoints and shared utilities.',
-      icon: Code2,
-      color: '#10b981',
-      endpoints: remainingEndpoints
-    });
-  }
+  const categoryColors = ['#a855f7', '#3b82f6', '#10b981', '#f97316', '#ec4899', '#06b6d4'];
+  const categoryIcons = [Shield, Code2, FileCode, Radio, Lock, Calendar];
+
+  const categories = Array.from(tagMap.entries()).map(([tag, endpoints], idx) => {
+    const upperTag = tag.toUpperCase();
+    const icon = upperTag.includes('AUTH') ? Shield :
+                 upperTag.includes('ORDER') || upperTag.includes('MENU') ? UtensilsCrossed :
+                 upperTag.includes('TABLE') || upperTag.includes('APPOINTMENT') || upperTag.includes('CALENDAR') ? Calendar :
+                 upperTag.includes('STREAM') || upperTag.includes('LIVE') ? Radio :
+                 categoryIcons[idx % categoryIcons.length];
+    const color = categoryColors[idx % categoryColors.length];
+
+    return {
+      name: upperTag,
+      subtitle: `Production API contracts and endpoints for ${tag}.`,
+      icon,
+      color,
+      endpoints
+    };
+  });
+
 
   const getMethodBadgeClass = (method: string) => {
     switch (method.toUpperCase()) {

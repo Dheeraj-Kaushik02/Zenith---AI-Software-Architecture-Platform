@@ -7,8 +7,6 @@ export async function GET() {
     status: 'online',
     platform: 'ZENITH AI Software Architecture Platform',
     version: '2.1.0',
-    institution: 'Panipat Institute of Engineering & Technology',
-    team: 'Group G-32',
     timestamp: new Date().toISOString(),
     uptimeSeconds: Math.floor(process.uptime()),
     geminiLiveReady: hasGeminiKey,
