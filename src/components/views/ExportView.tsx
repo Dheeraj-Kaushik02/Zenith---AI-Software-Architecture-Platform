@@ -237,29 +237,6 @@ export default function ExportView({ blueprint }: ExportViewProps) {
         </div>
       </div>
 
-      {/* 3. ENTERPRISE SPECIFICATION VERIFICATION FOOTER */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-[#080d1a]/95 border border-[#1e293b] shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 shrink-0">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
-          <div>
-            <h4 className="font-bold text-white text-xs">Enterprise Architecture Compliant</h4>
-            <p className="text-gray-400 text-[11px] mt-0.5">
-              All artifacts comply with TOGAF, IEEE-1471, and standard Open-Source CNCF deployment specs.
-            </p>
-          </div>
-        </div>
-
-        <button
-          onClick={() => handleDownload('zip', async () => { await exportCompleteZipBundle(blueprint); }, 'Project ZIP')}
-          className="shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 transition shadow-lg shadow-blue-600/30 active:scale-[0.98] flex items-center gap-2 cursor-pointer"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>Download All Bundle (.ZIP)</span>
-        </button>
-      </div>
-
       {/* Floating Download Feedback Toast */}
       {lastDownloaded && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-emerald-950/90 border border-emerald-500/50 text-emerald-300 shadow-2xl backdrop-blur-md text-xs font-bold animate-fadeIn">
