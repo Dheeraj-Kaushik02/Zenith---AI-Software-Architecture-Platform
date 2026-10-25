@@ -148,13 +148,13 @@ export default function Home() {
     const presetLabel = finalPreset && PRESET_NAMES[finalPreset]
       ? PRESET_NAMES[finalPreset]
       : (finalPrompt.toLowerCase().includes('social') ? 'Social Network'
-      : finalPrompt.toLowerCase().includes('ecommerce') || finalPrompt.toLowerCase().includes('e-commerce') ? 'E-Commerce'
-      : finalPrompt.toLowerCase().includes('crypto') || finalPrompt.toLowerCase().includes('fintech') ? 'High-Freq Crypto'
-      : finalPrompt.toLowerCase().includes('health') || finalPrompt.toLowerCase().includes('hipaa') ? 'Healthcare AI'
-      : finalPrompt.toLowerCase().includes('ride') || finalPrompt.toLowerCase().includes('uber') ? 'Ride Sharing'
-      : finalPrompt.toLowerCase().includes('video') || finalPrompt.toLowerCase().includes('stream') ? 'Video Streaming'
-      : finalPrompt.toLowerCase().includes('agent') ? 'AI Agent Platform'
-      : 'Architecture Blueprint');
+        : finalPrompt.toLowerCase().includes('ecommerce') || finalPrompt.toLowerCase().includes('e-commerce') ? 'E-Commerce'
+          : finalPrompt.toLowerCase().includes('crypto') || finalPrompt.toLowerCase().includes('fintech') ? 'High-Freq Crypto'
+            : finalPrompt.toLowerCase().includes('health') || finalPrompt.toLowerCase().includes('hipaa') ? 'Healthcare AI'
+              : finalPrompt.toLowerCase().includes('ride') || finalPrompt.toLowerCase().includes('uber') ? 'Ride Sharing'
+                : finalPrompt.toLowerCase().includes('video') || finalPrompt.toLowerCase().includes('stream') ? 'Video Streaming'
+                  : finalPrompt.toLowerCase().includes('agent') ? 'AI Agent Platform'
+                    : 'Architecture Blueprint');
 
     setToastPresetName(presetLabel);
     setShowToast(true);
@@ -188,7 +188,7 @@ export default function Home() {
           body: JSON.stringify({
             prompt: finalPrompt,
             presetId: finalPreset,
-            apiKey: apiKey
+            // Note: apiKey is NOT sent — the server reads it from its own environment
           })
         }),
         minVisualDelay
@@ -199,6 +199,20 @@ export default function Home() {
       setGenerationProgress(100);
 
       const data = await response.json();
+
+      // Handle scope rejection (OUT_OF_SCOPE)
+      if (data.outOfScope) {
+        setNotice(data.message || 'ZENITH specializes in software architecture. Please enter a software idea.');
+        setIsGenerating(false);
+        return;
+      }
+
+      // Handle needs clarification (NEEDS_CLARIFICATION)
+      if (data.needsClarification) {
+        setNotice(data.message || 'Please provide more detail about the software system you want to build.');
+        setIsGenerating(false);
+        return;
+      }
 
       if (data.success && data.blueprint) {
         setBlueprint(data.blueprint);
@@ -269,9 +283,8 @@ export default function Home() {
               <div className="flex items-center gap-2">
                 <span
                   onClick={() => setActiveTab('projects')}
-                  className={`text-base font-extrabold tracking-tight cursor-pointer font-sans ${
-                    isLight ? 'text-slate-900' : 'text-white'
-                  }`}
+                  className={`text-base font-extrabold tracking-tight cursor-pointer font-sans ${isLight ? 'text-slate-900' : 'text-white'
+                    }`}
                   title="Return to Projects Landing"
                 >
                   ZENITH

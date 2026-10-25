@@ -67,13 +67,16 @@
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
   background: #2a3558;
   border-radius: 9999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: #3b4a6b;
 }
@@ -88,23 +91,49 @@ body {
 
 /* ==================== Animations ==================== */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes slideInRight {
-  from { opacity: 0; transform: translateX(12px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 4px var(--accent-primary); }
-  50% { box-shadow: 0 0 12px var(--accent-primary); }
+
+  0%,
+  100% {
+    box-shadow: 0 0 4px var(--accent-primary);
+  }
+
+  50% {
+    box-shadow: 0 0 12px var(--accent-primary);
+  }
 }
 
 @keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% {
+    background-position: -200% 0;
+  }
+
+  100% {
+    background-position: 200% 0;
+  }
 }
 
 .animate-fadeIn {
@@ -147,16 +176,54 @@ body {
 }
 
 /* Method badges */
-.badge-get { background: var(--accent-green-bg); color: var(--accent-green); border: 1px solid rgba(52, 211, 153, 0.25); }
-.badge-post { background: rgba(76, 110, 245, 0.15); color: #7c8cf5; border: 1px solid rgba(76, 110, 245, 0.25); }
-.badge-put { background: var(--accent-amber-bg); color: var(--accent-amber); border: 1px solid rgba(251, 191, 36, 0.25); }
-.badge-delete { background: var(--accent-red-bg); color: var(--accent-red); border: 1px solid rgba(248, 113, 113, 0.25); }
-.badge-patch { background: var(--accent-purple-bg); color: var(--accent-purple); border: 1px solid rgba(167, 139, 250, 0.25); }
+.badge-get {
+  background: var(--accent-green-bg);
+  color: var(--accent-green);
+  border: 1px solid rgba(52, 211, 153, 0.25);
+}
+
+.badge-post {
+  background: rgba(76, 110, 245, 0.15);
+  color: #7c8cf5;
+  border: 1px solid rgba(76, 110, 245, 0.25);
+}
+
+.badge-put {
+  background: var(--accent-amber-bg);
+  color: var(--accent-amber);
+  border: 1px solid rgba(251, 191, 36, 0.25);
+}
+
+.badge-delete {
+  background: var(--accent-red-bg);
+  color: var(--accent-red);
+  border: 1px solid rgba(248, 113, 113, 0.25);
+}
+
+.badge-patch {
+  background: var(--accent-purple-bg);
+  color: var(--accent-purple);
+  border: 1px solid rgba(167, 139, 250, 0.25);
+}
 
 /* Status badges */
-.status-ok { background: var(--accent-green-bg); color: var(--accent-green); border: 1px solid rgba(52, 211, 153, 0.3); }
-.status-created { background: rgba(76, 110, 245, 0.12); color: #7c8cf5; border: 1px solid rgba(76, 110, 245, 0.3); }
-.status-error { background: var(--accent-red-bg); color: var(--accent-red); border: 1px solid rgba(248, 113, 113, 0.3); }
+.status-ok {
+  background: var(--accent-green-bg);
+  color: var(--accent-green);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+}
+
+.status-created {
+  background: rgba(76, 110, 245, 0.12);
+  color: #7c8cf5;
+  border: 1px solid rgba(76, 110, 245, 0.3);
+}
+
+.status-error {
+  background: var(--accent-red-bg);
+  color: var(--accent-red);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+}
 
 /* Code block with line numbers */
 .code-block {
@@ -194,6 +261,7 @@ body {
   transition: all 0.2s;
   box-shadow: 0 2px 12px rgba(76, 110, 245, 0.3);
 }
+
 .btn-glow:hover {
   background: var(--accent-primary-hover);
   box-shadow: 0 4px 20px rgba(76, 110, 245, 0.4);
@@ -205,6 +273,7 @@ body {
   background: var(--bg-elevated);
   border-bottom: 1px solid var(--border-primary);
 }
+
 .table-dark thead th {
   color: var(--text-secondary);
   font-size: 11px;
@@ -213,13 +282,16 @@ body {
   letter-spacing: 0.06em;
   padding: 10px 16px;
 }
+
 .table-dark tbody tr {
   border-bottom: 1px solid var(--border-subtle);
   transition: background 0.15s;
 }
+
 .table-dark tbody tr:hover {
   background: var(--bg-card-hover);
 }
+
 .table-dark tbody td {
   padding: 10px 16px;
   font-size: 13px;
@@ -227,24 +299,35 @@ body {
 
 /* Print */
 @media print {
-  header, footer, nav, aside, .no-print { display: none !important; }
+
+  header,
+  footer,
+  nav,
+  aside,
+  .no-print {
+    display: none !important;
+  }
 }
 
-/* ==================== High-End White Light Theme System ==================== */
+/* ================================================================
+   PROFESSIONAL LIGHT THEME
+   ─ Dark mode (:root) is untouched above.
+   ─ Only the .light / html.light section below is changed.
+   ================================================================ */
 html.light,
 .light {
-  --bg-primary: #f8fafc;
-  --bg-secondary: #f1f5f9;
+  --bg-primary: #f0f5ff;
+  --bg-secondary: #e4ecff;
   --bg-card: #ffffff;
-  --bg-card-hover: #f8fafc;
+  --bg-card-hover: #f5f8ff;
   --bg-elevated: #ffffff;
   --bg-input: #ffffff;
   --bg-sidebar: #ffffff;
 
-  --border-primary: #e2e8f0;
-  --border-secondary: #cbd5e1;
+  --border-primary: #dde5f4;
+  --border-secondary: #c5d0e8;
   --border-active: #2563eb;
-  --border-subtle: #f1f5f9;
+  --border-subtle: #eef2fb;
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
@@ -254,65 +337,95 @@ html.light,
   --accent-primary: #2563eb;
   --accent-primary-hover: #1d4ed8;
   --accent-primary-glow: rgba(37, 99, 235, 0.15);
+  --accent-green: #059669;
+  --accent-green-bg: rgba(5, 150, 105, 0.1);
+  --accent-red: #dc2626;
+  --accent-red-bg: rgba(220, 38, 38, 0.08);
+  --accent-amber: #d97706;
+  --accent-amber-bg: rgba(217, 119, 6, 0.1);
+  --accent-purple: #7c3aed;
+  --accent-purple-bg: rgba(124, 58, 237, 0.1);
+  --accent-cyan: #0284c7;
 
-  --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
-  --shadow-elevated: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --shadow-card: 0 1px 4px rgba(15, 23, 41, 0.06), 0 1px 2px rgba(15, 23, 41, 0.04);
+  --shadow-elevated: 0 4px 16px rgba(15, 23, 41, 0.08), 0 2px 6px rgba(15, 23, 41, 0.05);
+  --shadow-glow: 0 0 20px rgba(37, 99, 235, 0.12);
 
   color-scheme: light;
 }
 
+/* Scrollbar */
 .light * {
-  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-color: #c5d0e8 transparent;
 }
+
 .light ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #c5d0e8;
 }
+
 .light ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 
+/* Page background & body */
 .light,
 html.light body {
-  background-color: #f8fafc !important;
+  background-color: #f0f5ff !important;
   color: #0f172a !important;
 }
 
-/* Card Surface Inversions */
+/* ── Tailwind class-based dark bg → white overrides ──────────────── */
 .light [class*="bg-[#080d1a]"],
 .light [class*="bg-[#090d18]"],
 .light [class*="bg-[#070a13]"],
 .light [class*="bg-[#090d16]"],
 .light [class*="bg-[#0a0f1d]"],
 .light [class*="bg-[#0a0e1a]"],
-.light [class*="bg-[#080c18]"] {
+.light [class*="bg-[#080c18]"],
+.light [class*="bg-[#0b1022]"] {
   background-color: #ffffff !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 41, 0.06) !important;
 }
 
-/* Sub-card & Wells */
 .light [class*="bg-[#0b1329]"],
 .light [class*="bg-[#0d1527]"],
 .light [class*="bg-[#0a1020]"],
 .light [class*="bg-[#131b2e]"],
 .light [class*="bg-[#0e1629]"] {
-  background-color: #f8fafc !important;
+  background-color: #f5f8ff !important;
 }
 
-/* Interactive Card Buttons */
 .light button[class*="bg-[#121a2d]"],
 .light button[class*="bg-[#0b1329]"],
 .light div[class*="bg-[#121a2d]"] {
-  background-color: #f1f5f9 !important;
+  background-color: #eff4ff !important;
   color: #1e293b !important;
-  border-color: #e2e8f0 !important;
+  border-color: #dde5f4 !important;
 }
+
 .light button[class*="bg-[#121a2d]"]:hover,
 .light button[class*="bg-[#0b1329]"]:hover {
-  background-color: #e2e8f0 !important;
+  background-color: #e4ecff !important;
   color: #0f172a !important;
 }
 
-/* Border Inversions */
+/* Semi-transparent dark overlays → light equivalents */
+.light [class*="bg-white/[0.02]"],
+.light [class*="bg-white/[0.03]"],
+.light [class*="bg-white/[0.04]"],
+.light [class*="bg-white/[0.05]"],
+.light [class*="bg-white/[0.06]"],
+.light [class*="bg-white/[0.08]"] {
+  background-color: #f0f5ff !important;
+}
+
+.light [class*="hover:bg-white/[0.02]"]:hover,
+.light [class*="hover:bg-white/[0.05]"]:hover,
+.light [class*="hover:bg-white/[0.06]"]:hover {
+  background-color: #e4ecff !important;
+}
+
+/* ── Border overrides ─────────────────────────────────────────────── */
 .light [class*="border-[#1e293b]"],
 .light [class*="border-[#1e2a4a]"],
 .light [class*="border-[#243050]"],
@@ -323,10 +436,10 @@ html.light body {
 .light [class*="border-white/[0.06]"],
 .light [class*="border-white/15"],
 .light [class*="border-white/20"] {
-  border-color: #e2e8f0 !important;
+  border-color: #dde5f4 !important;
 }
 
-/* Typography Inversions */
+/* ── Typography ───────────────────────────────────────────────────── */
 .light .text-white,
 .light .text-slate-100,
 .light .text-slate-200 {
@@ -345,20 +458,41 @@ html.light body {
   color: #64748b !important;
 }
 
-/* Accent Badges & Highlights */
-.light .text-cyan-400 { color: #0284c7 !important; }
-.light .text-blue-400 { color: #2563eb !important; }
-.light .text-emerald-400 { color: #059669 !important; }
-.light .text-amber-400 { color: #d97706 !important; }
-.light .text-red-400 { color: #dc2626 !important; }
-.light .text-purple-400 { color: #7c3aed !important; }
-.light .text-pink-400 { color: #db2777 !important; }
+/* ── Accent/badge class colours ──────────────────────────────────── */
+.light .text-cyan-400 {
+  color: #0284c7 !important;
+}
+
+.light .text-blue-400 {
+  color: #2563eb !important;
+}
+
+.light .text-emerald-400 {
+  color: #059669 !important;
+}
+
+.light .text-amber-400 {
+  color: #d97706 !important;
+}
+
+.light .text-red-400 {
+  color: #dc2626 !important;
+}
+
+.light .text-purple-400 {
+  color: #7c3aed !important;
+}
+
+.light .text-pink-400 {
+  color: #db2777 !important;
+}
 
 .light .bg-cyan-500\/10,
 .light .bg-cyan-950\/60,
 .light .bg-cyan-950\/80 {
   background-color: #e0f2fe !important;
 }
+
 .light .border-cyan-500\/40,
 .light .border-cyan-500\/20 {
   border-color: #7dd3fc !important;
@@ -369,6 +503,7 @@ html.light body {
 .light .bg-emerald-950\/90 {
   background-color: #dcfce7 !important;
 }
+
 .light .border-emerald-500\/40,
 .light .border-emerald-500\/50 {
   border-color: #86efac !important;
@@ -379,6 +514,7 @@ html.light body {
 .light .bg-blue-950\/40 {
   background-color: #eff6ff !important;
 }
+
 .light .border-blue-500\/20,
 .light .border-blue-500\/25,
 .light .border-blue-500\/40 {
@@ -389,6 +525,7 @@ html.light body {
 .light .bg-amber-950\/40 {
   background-color: #fef3c7 !important;
 }
+
 .light .border-amber-500\/25,
 .light .border-amber-500\/40 {
   border-color: #fde68a !important;
@@ -398,20 +535,21 @@ html.light body {
 .light .bg-red-950\/40 {
   background-color: #fee2e2 !important;
 }
+
 .light .border-red-500\/25,
 .light .border-red-500\/40 {
   border-color: #fecaca !important;
 }
 
-/* Code Blocks & Inputs in Light Mode */
+/* ── Inputs / Code / Tables ──────────────────────────────────────── */
 .light pre,
 .light code,
 .light .code-block,
 .light [class*="bg-[#050811]"],
 .light [class*="bg-[#060a14]"] {
-  background-color: #f8fafc !important;
+  background-color: #f5f8ff !important;
   color: #1e293b !important;
-  border-color: #e2e8f0 !important;
+  border-color: #dde5f4 !important;
 }
 
 .light textarea,
@@ -419,7 +557,7 @@ html.light body {
 .light select {
   background-color: #ffffff !important;
   color: #0f172a !important;
-  border-color: #cbd5e1 !important;
+  border-color: #c5d0e8 !important;
 }
 
 .light textarea::placeholder,
@@ -427,20 +565,1248 @@ html.light body {
   color: #94a3b8 !important;
 }
 
-/* Tables in Light Mode */
 .light .table-dark thead {
-  background-color: #f1f5f9 !important;
-  border-bottom: 1px solid #e2e8f0 !important;
+  background-color: #f0f5ff !important;
+  border-bottom: 1px solid #dde5f4 !important;
 }
+
 .light .table-dark thead th {
   color: #475569 !important;
 }
+
 .light .table-dark tbody tr {
-  border-bottom: 1px solid #f1f5f9 !important;
+  border-bottom: 1px solid #eef2fb !important;
 }
+
 .light .table-dark tbody tr:hover {
-  background-color: #f8fafc !important;
+  background-color: #f5f8ff !important;
 }
+
 .light .table-dark tbody td {
   color: #1e293b !important;
+}
+
+/* ── Inline-style dark overrides ─────────────────────────────────────
+   The original components use inline style= with hard-coded dark rgba/hex
+   values. CSS attribute selectors can match the style attribute string.
+   ─────────────────────────────────────────────────────────────────── */
+
+/* Dark rgba card backgrounds (e.g. rgba(13, 18, 32, 0.85) used in prompt bar) */
+.light [style*="rgba(13, 18, 32"] {
+  background: #ffffff !important;
+  border-color: #dde5f4 !important;
+  box-shadow: 0 2px 12px rgba(15, 23, 41, 0.07) !important;
+}
+
+.light [style*="rgba(13,18,32"] {
+  background: #ffffff !important;
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="rgba(9, 14, 27"] {
+  background: #ffffff !important;
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="rgba(9,14,27"] {
+  background: #ffffff !important;
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="rgba(7, 10, 19"] {
+  background: #ffffff !important;
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="rgba(13, 22, 42"] {
+  background: #f5f8ff !important;
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="rgba(13,22,42"] {
+  background: #f5f8ff !important;
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="rgba(11, 19, 41"] {
+  background: #f5f8ff !important;
+  border-color: #dde5f4 !important;
+}
+
+/* Dark hex card backgrounds */
+.light [style*="background: #090e1d"] {
+  background: #ffffff !important;
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="background: #090d18"] {
+  background: #ffffff !important;
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="background: #090d16"] {
+  background: #ffffff !important;
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="background: #0a0e1a"] {
+  background: #ffffff !important;
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="background: #070a13"] {
+  background: #ffffff !important;
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="background: #0b1022"] {
+  background: #ffffff !important;
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="background: #0d1220"] {
+  background: #f5f8ff !important;
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="background: #080c18"] {
+  background: #ffffff !important;
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="background: #131a2e"] {
+  background: #ffffff !important;
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="background: #0f1528"] {
+  background: #ffffff !important;
+  border-color: #dde5f4 !important;
+}
+
+/* Inline dark border rgba → light */
+.light [style*="rgba(255, 255, 255, 0.08"] {
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="rgba(255, 255, 255, 0.07"] {
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="rgba(255, 255, 255, 0.06"] {
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="rgba(255, 255, 255, 0.05"] {
+  border-color: #dde5f4 !important;
+}
+
+.light [style*="rgba(255, 255, 255, 0.04"] {
+  border-color: #dde5f4 !important;
+}
+
+/* Inline dark text colours → light equivalents */
+.light [style*="color: #9ca3af"] {
+  color: #475569 !important;
+}
+
+.light [style*="color: #8b95b0"] {
+  color: #475569 !important;
+}
+
+.light [style*="color: #6b7280"] {
+  color: #64748b !important;
+}
+
+.light [style*="color: #5a6580"] {
+  color: #64748b !important;
+}
+
+.light [style*="color: #e8ecf4"] {
+  color: #0f172a !important;
+}
+
+.light [style*="color: #e2e8f0"] {
+  color: #0f172a !important;
+}
+
+/* Heavy dark box-shadows → subtle light versions */
+.light [style*="box-shadow: 0 8px 30px rgba(0, 0, 0"] {
+  box-shadow: 0 4px 16px rgba(15, 23, 41, 0.08) !important;
+}
+
+.light [style*="box-shadow: 0 20px 45px rgba(0, 0, 0"] {
+  box-shadow: 0 8px 24px rgba(15, 23, 41, 0.10) !important;
+}
+
+.light [style*="box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3"] {
+  box-shadow: 0 1px 4px rgba(15, 23, 41, 0.06) !important;
+}
+
+/* Badge method/status colours in light */
+.light .badge-get {
+  background: rgba(5, 150, 105, 0.1) !important;
+  color: #059669 !important;
+  border-color: rgba(5, 150, 105, 0.25) !important;
+}
+
+.light .badge-post {
+  background: rgba(37, 99, 235, 0.1) !important;
+  color: #2563eb !important;
+  border-color: rgba(37, 99, 235, 0.25) !important;
+}
+
+.light .badge-put {
+  background: rgba(217, 119, 6, 0.1) !important;
+  color: #d97706 !important;
+  border-color: rgba(217, 119, 6, 0.25) !important;
+}
+
+.light .badge-delete {
+  background: rgba(220, 38, 38, 0.08) !important;
+  color: #dc2626 !important;
+  border-color: rgba(220, 38, 38, 0.2) !important;
+}
+
+.light .badge-patch {
+  background: rgba(124, 58, 237, 0.1) !important;
+  color: #7c3aed !important;
+  border-color: rgba(124, 58, 237, 0.25) !important;
+}
+
+.light .status-ok {
+  background: rgba(5, 150, 105, 0.1) !important;
+  color: #059669 !important;
+  border-color: rgba(5, 150, 105, 0.25) !important;
+}
+
+.light .status-created {
+  background: rgba(37, 99, 235, 0.1) !important;
+  color: #2563eb !important;
+  border-color: rgba(37, 99, 235, 0.25) !important;
+}
+
+.light .status-error {
+  background: rgba(220, 38, 38, 0.08) !important;
+  color: #dc2626 !important;
+  border-color: rgba(220, 38, 38, 0.2) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   DATABASE VIEW — Light Mode Targeted Overrides
+   Targets the exact Tailwind classes used in DatabaseView.tsx
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* bg-black/40 → used for tab bar pill + "Total tables" counter + ER toolbar */
+.light .bg-black\/40 {
+  background-color: #eef2fb !important;
+  border-color: #dde5f4 !important;
+}
+
+/* bg-black/30 → used for section banner (POSTGRESQL RELATIONAL DDL TABLES) */
+.light .bg-black\/30 {
+  background-color: #f0f5ff !important;
+  border-color: #dde5f4 !important;
+}
+
+/* bg-black/50 → used for SQL/DDL <pre> code block */
+.light .bg-black\/50 {
+  background-color: #f5f8ff !important;
+  border-color: #dde5f4 !important;
+  color: #1e3a8a !important;
+}
+
+/* bg-black/30, bg-black/40 text — make readable */
+.light .bg-black\/40 .text-gray-400,
+.light .bg-black\/30 .text-gray-400,
+.light .bg-black\/50 .text-gray-400 {
+  color: #64748b !important;
+}
+
+.light .bg-black\/40 .text-white,
+.light .bg-black\/30 .text-white {
+  color: #0f172a !important;
+}
+
+.light .bg-black\/40 .text-cyan-400,
+.light .bg-black\/30 .text-cyan-400 {
+  color: #0284c7 !important;
+}
+
+/* Engine selector unselected card: bg-white/[0.02] hover:bg-white/[0.04] */
+.light .bg-white\/\[0\.02\] {
+  background-color: #f5f8ff !important;
+  border-color: #dde5f4 !important;
+}
+
+.light .hover\:bg-white\/\[0\.04\]:hover {
+  background-color: #eef2fb !important;
+}
+
+/* bg-white/[0.01] → Table card header subtle tint */
+.light .bg-white\/\[0\.01\] {
+  background-color: #f8faff !important;
+}
+
+/* Engine selected card: bg-cyan-950/40 → light blue selected state */
+.light .bg-cyan-950\/40 {
+  background-color: #eff9ff !important;
+  border-color: #0284c7 !important;
+}
+
+.light .bg-cyan-950\/80 {
+  background-color: #e0f2fe !important;
+}
+
+/* Engine icon bg */
+.light .bg-white\/5 {
+  background-color: #eef2fb !important;
+}
+
+.light .bg-cyan-500\/20 {
+  background-color: #e0f2fe !important;
+}
+
+.light .bg-cyan-500\/10 {
+  background-color: #f0f9ff !important;
+}
+
+/* Dividers between table rows */
+.light .divide-white\/\[0\.03\]>*+* {
+  border-color: #f1f5f9 !important;
+}
+
+/* Table field row hover */
+.light .hover\:bg-white\/\[0\.02\]:hover {
+  background-color: #f5f8ff !important;
+}
+
+/* Table field text colours */
+.light .text-gray-200 {
+  color: #334155 !important;
+}
+
+.light .text-gray-300 {
+  color: #475569 !important;
+}
+
+.light .text-cyan-400\/90 {
+  color: #0369a1 !important;
+}
+
+.light .text-cyan-300 {
+  color: #0284c7 !important;
+}
+
+.light .text-gray-500 {
+  color: #64748b !important;
+}
+
+/* PK / FK badges */
+.light .bg-cyan-500\/20 {
+  background-color: #dbeafe !important;
+}
+
+.light .border-cyan-500\/40 {
+  border-color: #93c5fd !important;
+}
+
+.light .text-cyan-300 {
+  color: #1d4ed8 !important;
+}
+
+.light .bg-amber-500\/20 {
+  background-color: #fef3c7 !important;
+}
+
+.light .border-amber-500\/40 {
+  border-color: #fcd34d !important;
+}
+
+.light .text-amber-300 {
+  color: #b45309 !important;
+}
+
+.light .text-amber-400 {
+  color: #d97706 !important;
+}
+
+/* "Active Engine:" badge bg-black/40 border-cyan-500/30 */
+.light .border-cyan-500\/30 {
+  border-color: #7dd3fc !important;
+}
+
+.light .border-cyan-500\/20 {
+  border-color: #bae6fd !important;
+}
+
+.light .border-cyan-400 {
+  border-color: #22d3ee !important;
+}
+
+/* Unselected engine border-white/5 and hover:border-white/20 */
+.light .border-white\/5 {
+  border-color: #e2e8f0 !important;
+}
+
+.light .hover\:border-white\/20:hover {
+  border-color: #94a3b8 !important;
+}
+
+/* Tab bar active button bg-cyan-500/20 */
+.light .bg-cyan-500\/20.border-cyan-500\/40 {
+  background-color: #eff6ff !important;
+  border-color: #3b82f6 !important;
+  color: #1d4ed8 !important;
+}
+
+/* ER Diagram pre / code blocks */
+.light .bg-black\/50 {
+  background-color: #f5f8ff !important;
+  color: #1e3a8a !important;
+}
+
+.light .text-cyan-300\/90 {
+  color: #0369a1 !important;
+}
+
+/* Engine card icons in unselected state */
+.light .text-gray-400 {
+  color: #64748b !important;
+}
+
+.light .group-hover\:text-white {
+  color: #0f172a !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   API PLAYGROUND VIEW — Light Mode Targeted Overrides
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* bg-black/60 → request body textarea, headers panel, params panel */
+.light .bg-black\/60 {
+  background-color: #f0f7ff !important;
+  border-color: #c3d9ff !important;
+  color: #1e293b !important;
+}
+
+/* Direct textarea override — beats any class-based bg-black/60 rgba grey */
+.light textarea {
+  background-color: #f0f7ff !important;
+  border-color: #c3d9ff !important;
+  color: #1e40af !important;
+  caret-color: #2563eb;
+}
+.light textarea::placeholder {
+  color: #94a3b8 !important;
+}
+.light textarea:focus {
+  background-color: #e8f0ff !important;
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 2px rgba(59,130,246,0.15) !important;
+  outline: none !important;
+}
+
+/* bg-black/70 → response output container (main JSON result box) */
+.light .bg-black\/70 {
+  background-color: #f5f8ff !important;
+  border-color: #dde5f4 !important;
+}
+
+/* URL execution bar bg-black/50 */
+.light .bg-black\/50 {
+  background-color: #eef2fb !important;
+  border-color: #dde5f4 !important;
+}
+
+/* Response output JSON text */
+.light .text-cyan-300\/95 {
+  color: #0369a1 !important;
+}
+
+/* Endpoint selected pill bg-cyan-950/40 in list */
+.light .bg-cyan-950\/40 {
+  background-color: #eff9ff !important;
+}
+
+.light .border-cyan-500\/50 {
+  border-color: #38bdf8 !important;
+}
+
+/* Unselected endpoint pill */
+.light .bg-white\/\[0\.02\] {
+  background-color: #f8faff !important;
+}
+
+.light .hover\:bg-white\/\[0\.04\]:hover {
+  background-color: #eef2fb !important;
+}
+
+.light .hover\:border-white\/15:hover {
+  border-color: #94a3b8 !important;
+}
+
+/* Copy button + small tool buttons bg-white/[0.04] */
+.light .bg-white\/\[0\.04\] {
+  background-color: #eef2fb !important;
+  border-color: #dde5f4 !important;
+}
+
+.light .hover\:border-cyan-500\/30:hover {
+  border-color: #7dd3fc !important;
+}
+
+/* Request tab active tab (border-b-2 border-cyan-400) text */
+.light .border-b-2.border-cyan-400 {
+  border-color: #2563eb !important;
+}
+
+/* Endpoint path text */
+.light .text-gray-300 {
+  color: #475569 !important;
+}
+
+/* "Routes Configured" text */
+.light .text-gray-500 {
+  color: #64748b !important;
+}
+
+/* Search input in left panel */
+.light input.bg-black\/40 {
+  background-color: #f0f5ff !important;
+  border-color: #dde5f4 !important;
+  color: #0f172a !important;
+}
+
+/* Dropdowns (auth select, response code select) */
+.light select.bg-black\/40 {
+  background-color: #f0f5ff !important;
+  border-color: #dde5f4 !important;
+  color: #0f172a !important;
+}
+
+/* Auth/info badge bg-black/40 */
+.light .border-white\/5.bg-black\/40 {
+  background-color: #eef2fb !important;
+  border-color: #dde5f4 !important;
+}
+
+/* SIMULATION MODE badge bg-white/5 */
+.light .bg-white\/5 {
+  background-color: #eef2fb !important;
+}
+
+/* Method badge colours in light */
+.light .bg-blue-500\/20 {
+  background-color: #dbeafe !important;
+}
+
+.light .text-blue-400 {
+  color: #1d4ed8 !important;
+}
+
+.light .border-blue-500\/30 {
+  border-color: #93c5fd !important;
+}
+
+.light .bg-emerald-500\/20 {
+  background-color: #dcfce7 !important;
+}
+
+.light .text-emerald-400 {
+  color: #059669 !important;
+}
+
+.light .border-emerald-500\/30 {
+  border-color: #6ee7b7 !important;
+}
+
+.light .bg-rose-500\/20 {
+  background-color: #ffe4e6 !important;
+}
+
+.light .text-rose-400 {
+  color: #e11d48 !important;
+}
+
+.light .border-rose-500\/30 {
+  border-color: #fda4af !important;
+}
+
+.light .bg-purple-500\/20 {
+  background-color: #ede9fe !important;
+}
+
+.light .text-purple-400 {
+  color: #7c3aed !important;
+}
+
+.light .border-purple-500\/30 {
+  border-color: #c4b5fd !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   CLOUD COST VIEW — Light Mode Targeted Overrides
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* bg-[#080d1a]/95 → main header card + main left/right column cards */
+.light .bg-\[\#080d1a\]\/95 {
+  background-color: #ffffff !important;
+  border-color: #dde5f4 !important;
+  box-shadow: 0 2px 12px rgba(15, 23, 41, 0.06) !important;
+}
+
+/* bg-[#0b1329] → currency toggle, provider dropdown, slider panel, table wrapper, export btn */
+.light .bg-\[\#0b1329\] {
+  background-color: #f0f5ff !important;
+  border-color: #dde5f4 !important;
+}
+
+/* border-[#1e293b] → card border, table border, slider box border */
+.light .border-\[\#1e293b\] {
+  border-color: #dde5f4 !important;
+}
+
+.light .border-\[\#1e293b\]\/80 {
+  border-color: #e8edf8 !important;
+}
+
+/* bg-black/20 → legend items (non-major) */
+.light .bg-black\/20 {
+  background-color: #f5f8ff !important;
+}
+
+.light .hover\:bg-white\/5:hover {
+  background-color: #eef2fb !important;
+}
+
+/* bg-black/30 → table header row, unselected preset buttons */
+.light .bg-black\/30 {
+  background-color: #f0f5ff !important;
+  border-color: #dde5f4 !important;
+}
+
+/* bg-black/40 → "BASIS OF CALCULATION" metric mini-cards */
+.light .bg-black\/40 {
+  background-color: #eef2fb !important;
+  border-color: #dde5f4 !important;
+}
+
+/* Table dividers */
+.light .divide-white\/5>*+* {
+  border-color: #eef2fb !important;
+}
+
+.light .divide-y.divide-white\/5>tr+tr {
+  border-color: #eef2fb !important;
+}
+
+/* Table text */
+.light .text-white {
+  color: #0f172a !important;
+}
+
+.light .text-gray-300.font-mono {
+  color: #475569 !important;
+}
+
+/* Major area table row highlight */
+.light .bg-emerald-500\/5 {
+  background-color: #f0fdf4 !important;
+}
+
+.light .hover\:bg-emerald-500\/10:hover {
+  background-color: #dcfce7 !important;
+}
+
+/* hover on non-major table rows */
+.light .hover\:bg-white\/\[0\.02\]:hover {
+  background-color: #f5f8ff !important;
+}
+
+/* Total cost bar: gradient from cyan-950/40 to emerald-950/40 */
+.light .from-cyan-950\/40 {
+  --tw-gradient-from: #e0f2fe;
+}
+
+.light .via-\[\#0b1329\] {
+  --tw-gradient-via: #f0f5ff;
+}
+
+.light .to-emerald-950\/40 {
+  --tw-gradient-to: #dcfce7;
+}
+
+/* Total cost text */
+.light .text-cyan-300 {
+  color: #1d4ed8 !important;
+}
+
+.light .text-cyan-400 {
+  color: #0284c7 !important;
+}
+
+/* "SCALED ON AWS" badge bg-cyan-950/80 */
+.light .bg-cyan-950\/80 {
+  background-color: #dbeafe !important;
+}
+
+.light .bg-cyan-950\/60 {
+  background-color: #e0f2fe !important;
+}
+
+/* Provider dropdown menu */
+.light .bg-\[\#0b1329\].border-cyan-500\/30 {
+  background-color: #ffffff !important;
+  border-color: #7dd3fc !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 41, 0.10) !important;
+}
+
+/* Provider dropdown item hover */
+.light .hover\:bg-white\/5:hover {
+  background-color: #f0f5ff !important;
+}
+
+/* slider track */
+.light .bg-slate-800 {
+  background-color: #dde5f4 !important;
+}
+
+/* MAU presets selected button */
+.light .bg-cyan-500\/20.border-cyan-500 {
+  background-color: #dbeafe !important;
+  border-color: #3b82f6 !important;
+}
+
+/* Major area LEGEND badge */
+.light .bg-emerald-500\/30 {
+  background-color: #bbf7d0 !important;
+}
+
+.light .text-emerald-300 {
+  color: #059669 !important;
+}
+
+/* Donut chart SVG track */
+.light circle[stroke="rgba(255,255,255,0.05)"] {
+  stroke: #e2e8f0 !important;
+}
+
+/* Ranked cost breakdown border-t border-white/5 */
+.light .border-t.border-white\/5 {
+  border-color: #eef2fb !important;
+}
+
+.light .border-b.border-white\/5 {
+  border-color: #eef2fb !important;
+}
+
+/* "Resource Allocation %" badge */
+.light .bg-cyan-950\/60.border-cyan-500\/30 {
+  background-color: #dbeafe !important;
+  border-color: #93c5fd !important;
+}
+
+/* Cost modeling assumptions button */
+.light .bg-cyan-500\/10.text-cyan-300 {
+  background-color: #e0f2fe !important;
+  color: #0284c7 !important;
+}
+
+.light .hover\:bg-cyan-500\/20:hover {
+  background-color: #bae6fd !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ARCHITECTURE LOADER (Generation Screen) — Light Mode Overrides
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Main glass card: rgba(9, 14, 27, 0.95) */
+.light [style*="rgba(9, 14, 27"] {
+  background: #ffffff !important;
+  border-color: #bfdbfe !important;
+  box-shadow: 0 8px 40px rgba(37, 99, 235, 0.10), 0 0 0 1px #bfdbfe !important;
+}
+
+/* Progress bar track: bg-slate-900/90 */
+.light .bg-slate-900\/90 {
+  background-color: #dde5f4 !important;
+  border-color: #c5d0e8 !important;
+}
+
+/* Progress bar fill stays cyan/blue gradient — no change needed */
+
+/* "GENERATING ARCHITECTURE BLUEPRINT" title */
+.light [class*="text-white"][class*="tracking-wide"][class*="uppercase"] {
+  color: #0f172a !important;
+}
+
+/* Subtitle italic: text-cyan-200/80 */
+.light .text-cyan-200\/80 {
+  color: #0369a1 !important;
+}
+
+/* Pipeline stages header text */
+.light .text-gray-300.font-mono {
+  color: #475569 !important;
+}
+
+/* Completed stage row: bg-white/[0.02] border-white/[0.04] */
+.light .bg-white\/\[0\.02\].border.border-white\/\[0\.04\] {
+  background-color: #f0fdf4 !important;
+  border-color: #bbf7d0 !important;
+}
+
+/* Pending stage row opacity-40 */
+.light .opacity-40 {
+  opacity: 0.55 !important;
+}
+
+/* Active stage row: bg-cyan-500/10 border-cyan-400/40 */
+.light .bg-cyan-500\/10.border.border-cyan-400\/40 {
+  background-color: #eff6ff !important;
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 1px #bfdbfe !important;
+}
+
+/* Active stage title text-white */
+.light .font-bold.text-white {
+  color: #0f172a !important;
+}
+
+/* Completed stage title text-gray-200 */
+.light .font-medium.text-gray-200 {
+  color: #374151 !important;
+}
+
+/* Pending stage title text-gray-400 */
+.light .text-gray-400 {
+  color: #6b7280 !important;
+}
+
+/* COMPLETED badge: bg-white/[0.04] text-gray-400 border-white/5 */
+.light .bg-white\/\[0\.04\].text-gray-400 {
+  background-color: #f0fdf4 !important;
+  color: #059669 !important;
+  border-color: #86efac !important;
+}
+
+/* ACTIVE badge: bg-cyan-500/20 text-cyan-300 border-cyan-400/40 */
+.light .bg-cyan-500\/20.text-cyan-300.border.border-cyan-400\/40 {
+  background-color: #dbeafe !important;
+  color: #1d4ed8 !important;
+  border-color: #93c5fd !important;
+}
+
+/* Right column panel: bg-white/[0.02] border-white/5 */
+.light .bg-white\/\[0\.02\].border.border-white\/5 {
+  background-color: #f8faff !important;
+  border-color: #dde5f4 !important;
+}
+
+/* Current Agent header border-b */
+.light .border-b.border-white\/5 {
+  border-color: #e2e8f0 !important;
+}
+
+.light .border-t.border-white\/5 {
+  border-color: #e2e8f0 !important;
+}
+
+/* Active Specialist Card: bg-slate-900/60 border-white/5 */
+.light .bg-slate-900\/60 {
+  background-color: #eff6ff !important;
+  border-color: #bfdbfe !important;
+}
+
+.light .bg-slate-900\/60 .text-gray-400 {
+  color: #6b7280 !important;
+}
+
+/* Specialist name text-white */
+.light .bg-slate-900\/60 .text-white {
+  color: #0f172a !important;
+}
+
+/* ACTIVE SPECIALIST label text-gray-400 */
+.light .text-gray-400.font-mono {
+  color: #6b7280 !important;
+}
+
+/* Real-time inspection logs: bg-black/40 border-white/5 */
+.light .bg-black\/40.border.border-white\/5 {
+  background-color: #f5f8ff !important;
+  border-color: #dde5f4 !important;
+}
+
+/* Log line text-gray-400 */
+.light .bg-black\/40 .text-gray-400 {
+  color: #475569 !important;
+}
+
+/* Last log line (Model Inference) text-cyan-400 */
+.light .bg-black\/40 .text-cyan-400 {
+  color: #1d4ed8 !important;
+}
+
+/* Log border-t border-white/5 separator */
+.light .bg-black\/40 .border-t.border-white\/5 {
+  border-color: #e2e8f0 !important;
+}
+
+/* Bottom telemetry text-gray-400 */
+.light .pt-3.mt-3.border-t.border-white\/5 .text-gray-400 {
+  color: #6b7280 !important;
+}
+
+/* Status: Connected dot text-emerald-400 stays */
+
+/* Toast notification inline style: background #0b1224 */
+.light [style*="background: #0b1224"],
+.light [style*="background:#0b1224"] {
+  background: #ffffff !important;
+  border-color: #bfdbfe !important;
+  box-shadow: 0 4px 20px rgba(15, 23, 41, 0.12) !important;
+}
+
+.light [style*="background: #0b1224"] .text-gray-200,
+.light [style*="background:#0b1224"] .text-gray-200 {
+  color: #1e293b !important;
+}
+
+.light [style*="background: #0b1224"] .text-cyan-300,
+.light [style*="background:#0b1224"] .text-cyan-300 {
+  color: #1d4ed8 !important;
+}
+
+/* Engine / Multi-Agent label text-cyan-400 stays blue — fine */
+
+/* "SYNTHESIS PIPELINE STAGES" / "STAGE X OF 7" */
+.light .text-gray-300 {
+  color: #475569 !important;
+}
+
+.light .text-cyan-400 {
+  color: #0284c7 !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   NOTICE BANNER (No Gemini API key / fallback notice) — Light Mode
+   The banner uses inline rgba(59,130,246,0.08) bg with #93c5fd text
+   which is near-invisible on a light background. Override to a rich,
+   readable deep-blue info banner style.
+   ═══════════════════════════════════════════════════════════════════ */
+.light [style*="rgba(59, 130, 246, 0.08)"],
+.light [style*="rgba(59,130,246,0.08)"] {
+  background: #eff6ff !important;
+  border-color: #3b82f6 !important;
+  color: #1e40af !important;
+  box-shadow: 0 1px 4px rgba(37, 99, 235, 0.10) !important;
+}
+
+/* The text inside the banner span */
+.light [style*="rgba(59, 130, 246, 0.08)"] span,
+.light [style*="rgba(59,130,246,0.08)"] span {
+  color: #1e40af !important;
+}
+
+/* The Info icon text-blue-400 */
+.light [style*="rgba(59, 130, 246, 0.08)"] .text-blue-400,
+.light [style*="rgba(59,130,246,0.08)"] .text-blue-400 {
+  color: #2563eb !important;
+}
+
+/* "Dismiss" button text-blue-400 hover:text-blue-300 */
+.light [style*="rgba(59, 130, 246, 0.08)"] .text-blue-400,
+.light [style*="rgba(59,130,246,0.08)"] button {
+  color: #1d4ed8 !important;
+  font-weight: 700;
+}
+
+.light [style*="rgba(59, 130, 246, 0.08)"] button:hover {
+  color: #1e40af !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   ALL REMAINING VIEWS — Comprehensive Light Mode Overrides
+   Security, DevOps, Export/Documents, API Modals, Architecture
+   These views all share the same dark Tailwind hex class pattern.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Primary card surface: bg-[#080d1a]/95 ── */
+.light .bg-\[\#080d1a\]\/95 {
+  background-color: #ffffff !important;
+  border-color: #dde5f4 !important;
+  box-shadow: 0 2px 16px rgba(15, 23, 41, 0.07) !important;
+}
+
+/* ── Sub-panel / inner card: bg-[#0b1329] ── */
+.light .bg-\[\#0b1329\] {
+  background-color: #f0f5ff !important;
+  border-color: #dde5f4 !important;
+}
+
+/* ── Deepest code block bg: bg-[#050811] ── */
+.light .bg-\[\#050811\] {
+  background-color: #f5f8ff !important;
+  color: #1e293b !important;
+  border-color: #dde5f4 !important;
+}
+
+/* ── Modal card bg: bg-[#0d1220] ── */
+.light .bg-\[\#0d1220\] {
+  background-color: #ffffff !important;
+  border-color: #bfdbfe !important;
+  box-shadow: 0 8px 32px rgba(37, 99, 235, 0.10) !important;
+}
+
+/* ── Button/badge dark base: bg-[#121a2d] ── */
+.light .bg-\[\#121a2d\] {
+  background-color: #eef2fb !important;
+  border-color: #dde5f4 !important;
+  color: #1e293b !important;
+}
+
+.light .hover\:bg-\[\#1a2540\]:hover {
+  background-color: #e4ecff !important;
+}
+
+/* ── Card borders: border-[#1e293b] ── */
+.light .border-\[\#1e293b\] {
+  border-color: #dde5f4 !important;
+}
+
+.light .border-\[\#1e293b\]\/80 {
+  border-color: #e8edf8 !important;
+}
+
+/* ── border-white/10 (used in Security filter tabs, DevOps tabs) ── */
+.light .border-white\/10 {
+  border-color: #dde5f4 !important;
+}
+
+/* ── Text colour fixes ── */
+.light .text-slate-200 {
+  color: #1e293b !important;
+}
+
+.light .text-gray-200 {
+  color: #334155 !important;
+}
+
+.light .text-gray-300 {
+  color: #475569 !important;
+}
+
+.light .text-gray-400 {
+  color: #64748b !important;
+}
+
+.light .text-gray-500 {
+  color: #94a3b8 !important;
+}
+
+.light .text-white {
+  color: #0f172a !important;
+}
+
+.light .text-cyan-300 {
+  color: #0284c7 !important;
+}
+
+.light .text-cyan-400 {
+  color: #0369a1 !important;
+}
+
+/* ── hover:text-white → dark on hover ── */
+.light .hover\:text-white:hover {
+  color: #0f172a !important;
+}
+
+/* ── Security view: threat card hover border ── */
+.light .hover\:border-cyan-500\/30:hover {
+  border-color: #7dd3fc !important;
+}
+
+.light .hover\:border-cyan-500\/40:hover {
+  border-color: #38bdf8 !important;
+}
+
+.light .hover\:border-cyan-400:hover {
+  border-color: #22d3ee !important;
+}
+
+.light .hover\:border-white\/20:hover {
+  border-color: #94a3b8 !important;
+}
+
+/* ── DevOps tab selected state ── */
+.light .hover\:bg-cyan-500\/10:hover {
+  background-color: #e0f2fe !important;
+}
+
+.light .hover\:bg-black\/40:hover {
+  background-color: #eef2fb !important;
+}
+
+/* ── Export view: "Download All" badge bg-[#0b1329] border-cyan-500/40 ── */
+.light .bg-\[\#0b1329\].border.border-cyan-500\/40 {
+  background-color: #dbeafe !important;
+  border-color: #60a5fa !important;
+  color: #1d4ed8 !important;
+}
+
+/* ── Export card hover ── */
+.light .group:hover .hover\:border-cyan-500\/40 {
+  border-color: #38bdf8 !important;
+}
+
+/* ── API Playground modals bg-[#0d1220] ── */
+.light .bg-\[\#0d1220\].border.border-cyan-500\/30 {
+  background-color: #ffffff !important;
+  border-color: #93c5fd !important;
+  box-shadow: 0 12px 40px rgba(37, 99, 235, 0.12) !important;
+}
+
+/* ── DevOps code viewer bg-[#050811] ── */
+.light .bg-\[\#050811\].overflow-x-auto {
+  background-color: #f5f8ff !important;
+}
+
+/* ── Indigo / purple shades used in security STRIDE ── */
+.light .text-indigo-400 {
+  color: #4f46e5 !important;
+}
+
+.light .bg-indigo-500\/10 {
+  background-color: #eef2ff !important;
+}
+
+.light .border-indigo-500\/30 {
+  border-color: #a5b4fc !important;
+}
+
+.light .text-violet-400 {
+  color: #7c3aed !important;
+}
+
+.light .bg-violet-500\/10 {
+  background-color: #f5f3ff !important;
+}
+
+.light .border-violet-500\/30 {
+  border-color: #c4b5fd !important;
+}
+
+.light .text-rose-400 {
+  color: #e11d48 !important;
+}
+
+.light .bg-rose-500\/10 {
+  background-color: #fff1f2 !important;
+}
+
+.light .border-rose-500\/30 {
+  border-color: #fda4af !important;
+}
+
+.light .text-orange-400 {
+  color: #ea580c !important;
+}
+
+.light .bg-orange-500\/10 {
+  background-color: #fff7ed !important;
+}
+
+.light .border-orange-500\/30 {
+  border-color: #fdba74 !important;
+}
+
+/* ── Architecture view: MermaidViewer wrapper ── */
+.light .bg-\[\#090e1d\] {
+  background-color: #f5f8ff !important;
+}
+
+.light .bg-\[\#060b18\] {
+  background-color: #f0f5ff !important;
+}
+
+/* ── divide-y / divide-white variants ── */
+.light .divide-white\/5>*+* {
+  border-color: #eef2fb !important;
+}
+
+.light .divide-white\/\[0\.05\]>*+* {
+  border-color: #eef2fb !important;
+}
+
+/* ── Progress bars & sliders ── */
+.light .bg-slate-800 {
+  background-color: #dde5f4 !important;
+}
+
+.light .bg-slate-900 {
+  background-color: #eef2fb !important;
+}
+
+/* ── Backdrop overlays for modals (fixed inset-0 only — not textarea panels) ── */
+.light .fixed.inset-0.bg-black\/60,
+.light .fixed.inset-0.z-40,
+.light .fixed.inset-0.z-50 {
+  background-color: rgba(15, 23, 41, 0.35) !important;
+}
+
+.light .bg-black\/80 {
+  background-color: rgba(15, 23, 41, 0.5) !important;
+}
+
+/* ── Emerald success states ── */
+.light .text-emerald-300 {
+  color: #059669 !important;
+}
+
+.light .text-emerald-400 {
+  color: #10b981 !important;
+}
+
+.light .bg-emerald-500\/20 {
+  background-color: #dcfce7 !important;
+}
+
+.light .border-emerald-500\/30 {
+  border-color: #6ee7b7 !important;
+}
+
+.light .border-emerald-500\/40 {
+  border-color: #34d399 !important;
+}
+
+/* ── Amber warning states ── */
+.light .text-amber-300 {
+  color: #b45309 !important;
+}
+
+.light .text-amber-400 {
+  color: #d97706 !important;
+}
+
+.light .bg-amber-500\/10 {
+  background-color: #fef3c7 !important;
+}
+
+.light .border-amber-500\/30 {
+  border-color: #fcd34d !important;
+}
+
+/* ── "COMPLETED" status pill in Security etc ── */
+.light .bg-white\/\[0\.04\] {
+  background-color: #eef2fb !important;
+  border-color: #dde5f4 !important;
+}
+
+/* ── Tooltip / info popover ── */
+.light .bg-\[\#0b1224\] {
+  background-color: #ffffff !important;
+  border-color: #bfdbfe !important;
+  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.10) !important;
 }

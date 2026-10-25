@@ -107,9 +107,8 @@ export default function Sidebar({
               key={item.id}
               onClick={() => onSelectTab(item.id)}
               title={collapsed ? item.label : undefined}
-              className={`w-full flex items-center gap-3 rounded-xl transition-all duration-150 group relative ${
-                collapsed ? 'justify-center px-0 py-2.5' : 'px-3.5 py-2.5'
-              }`}
+              className={`w-full flex items-center gap-3 rounded-xl transition-all duration-150 group relative ${collapsed ? 'justify-center px-0 py-2.5' : 'px-3.5 py-2.5'
+                }`}
               style={{
                 background: isActive
                   ? 'linear-gradient(135deg, #2563eb, #4f46e5)'
@@ -156,13 +155,11 @@ export default function Sidebar({
         <button
           onClick={onToggleTheme}
           title={collapsed ? (isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode') : undefined}
-          className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition cursor-pointer select-none ${
-            collapsed ? 'justify-center px-0' : ''
-          } ${
-            isLight
+          className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs transition cursor-pointer select-none ${collapsed ? 'justify-center px-0' : ''
+            } ${isLight
               ? 'text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 shadow-sm'
               : 'text-gray-300 hover:text-white bg-white/[0.03] hover:bg-white/[0.08] border border-white/5'
-          }`}
+            }`}
         >
           {isLight ? (
             <>
@@ -179,19 +176,19 @@ export default function Sidebar({
 
         {/* User Profile Card */}
         <div
-          className={`flex items-center gap-3 rounded-xl p-2 transition cursor-pointer ${
-            collapsed ? 'justify-center p-1' : ''
-          } ${
-            isLight
+          className={`flex items-center gap-3 rounded-xl p-2 transition cursor-pointer ${collapsed ? 'justify-center p-1' : ''
+            } ${isLight
               ? 'bg-slate-50 border border-slate-200 hover:bg-slate-100'
               : 'bg-white/[0.02] border border-white/[0.04] hover:bg-white/[0.05]'
-          }`}
+            }`}
           onClick={onOpenSettings}
         >
           <div
             className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-white font-bold text-xs shadow-sm"
             style={{
-              background: 'linear-gradient(135deg, #6366f1, #a855f7)',
+              background: isLight
+                ? 'linear-gradient(135deg, #2563eb, #0ea5e9)'
+                : 'linear-gradient(135deg, #6366f1, #a855f7)',
             }}
           >
             A
@@ -214,9 +211,8 @@ export default function Sidebar({
         {/* Collapse toggle */}
         <button
           onClick={onToggleCollapse}
-          className={`w-full flex items-center justify-center py-1 transition text-[10px] ${
-            isLight ? 'text-slate-400 hover:text-slate-700' : 'text-gray-500 hover:text-gray-300'
-          }`}
+          className={`w-full flex items-center justify-center py-1 transition text-[10px] ${isLight ? 'text-slate-400 hover:text-slate-700' : 'text-gray-500 hover:text-gray-300'
+            }`}
         >
           {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
         </button>
