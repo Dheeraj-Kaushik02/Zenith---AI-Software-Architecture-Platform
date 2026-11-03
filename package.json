@@ -12,6 +12,7 @@
     "@google/genai": "^2.31.0",
     "@tailwindcss/postcss": "^4.3.3",
     "canvas-confetti": "^1.9.4",
+    "docx": "^9.15.1",
     "jszip": "^3.10.2",
     "lucide-react": "^1.61.0",
     "mermaid": "^12.2.0",
