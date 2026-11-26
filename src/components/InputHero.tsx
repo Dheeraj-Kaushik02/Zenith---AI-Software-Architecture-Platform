@@ -7,7 +7,7 @@ import { Sparkles, ArrowRight, RefreshCw, Lightbulb, Compass, CheckCircle } from
 interface InputHeroProps {
   prompt: string;
   onChangePrompt: (newPrompt: string) => void;
-  onGenerate: (promptToUse?: string, presetId?: string) => void;
+  onGenerate: (promptToUse?: string, presetId?: string, isPreset?: boolean) => void;
   isGenerating: boolean;
   selectedPresetId?: string;
 }
@@ -29,7 +29,7 @@ export default function InputHero({
   const handleQuickGeneratePreset = (preset: DomainPresetMeta) => {
     setActiveVertical(preset.id);
     onChangePrompt(preset.prompt);
-    onGenerate(preset.prompt, preset.id);
+    onGenerate(preset.prompt, preset.id, true);
   };
 
   return (
@@ -83,7 +83,7 @@ export default function InputHero({
           </div>
 
           <button
-            onClick={() => onGenerate(prompt, prompt.trim() ? undefined : activeVertical)}
+            onClick={() => onGenerate(prompt, prompt.trim() ? undefined : activeVertical, !prompt.trim())}
             disabled={isGenerating || (!prompt.trim() && !activeVertical)}
             className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3.5 text-sm font-bold rounded-xl text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 transition shadow-lg shadow-indigo-600/30 transform hover:-translate-y-0.5 active:translate-y-0 shrink-0"
           >

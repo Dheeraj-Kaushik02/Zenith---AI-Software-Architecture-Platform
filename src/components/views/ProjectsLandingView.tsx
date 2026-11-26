@@ -24,7 +24,7 @@ import {
 interface ProjectsLandingViewProps {
   prompt: string;
   onChangePrompt: (newPrompt: string) => void;
-  onGetStarted: (promptToUse?: string, presetId?: string) => void;
+  onGetStarted: (promptToUse?: string, presetId?: string, isPreset?: boolean) => void;
   isGenerating?: boolean;
 }
 
@@ -216,7 +216,7 @@ export default function ProjectsLandingView({
 
   const handlePillClick = (pillPrompt: string, presetId: string) => {
     onChangePrompt(pillPrompt);
-    onGetStarted(pillPrompt, presetId);
+    onGetStarted(pillPrompt, presetId, true);
   };
 
   return (
@@ -248,7 +248,7 @@ export default function ProjectsLandingView({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
-                  onGetStarted(prompt);
+                  onGetStarted(prompt, undefined, false);
                 }
               }}
               rows={1}
@@ -260,7 +260,7 @@ export default function ProjectsLandingView({
 
           {/* Action Button: Build System Architecture (Get Started) */}
           <button
-            onClick={() => onGetStarted(prompt)}
+            onClick={() => onGetStarted(prompt, undefined, false)}
             disabled={isGenerating}
             className="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs text-white transition-all transform hover:opacity-95 active:scale-95 shrink-0 self-stretch md:self-center shadow-lg shadow-cyan-500/20"
             style={{
@@ -455,7 +455,7 @@ export default function ProjectsLandingView({
           {recommendedPresets.map((preset) => (
             <div
               key={preset.id}
-              onClick={() => onGetStarted(preset.prompt, preset.id)}
+              onClick={() => onGetStarted(preset.prompt, preset.id, true)}
               className="group rounded-2xl p-5 sm:p-5.5 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 flex flex-col justify-between gap-3.5"
               style={{
                 background: 'rgba(13, 18, 32, 0.8)',

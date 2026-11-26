@@ -12,8 +12,11 @@ export function sanitizeMermaid(chart: string): string {
   // Strip code fences
   s = s.replace(/^```(?:mermaid)?\s*/i, '').replace(/```\s*$/i, '').trim();
 
-  // Unescape literal \n and \r\n characters
-  s = s.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/\\r/g, '\n');
+  // Unescape literal \n and \r\n characters (including multiple escaped variations)
+  s = s.replace(/\\\\r\\\\n/g, '\n').replace(/\\\\n/g, '\n').replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/\\r/g, '\n');
+
+  // Ensure header is on its own line if node immediately follows
+  s = s.replace(/^(graph\s+[A-Za-z]+|flowchart\s+[A-Za-z]+)\s+([A-Za-z0-9_]+\[)/im, '$1\n  $2');
 
   // Fix cylindrical node syntax: ID[(Text)] -> ID[("Text")]
   s = s.replace(/(\w+)\s*\[\(\s*(.*?)\s*\)\]/g, (_m, id, text) => {

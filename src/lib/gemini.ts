@@ -268,9 +268,14 @@ export async function generateZenithBlueprint(
         let s = raw.trim()
           .replace(/^```(?:mermaid)?\s*/i, '')
           .replace(/```\s*$/i, '')
+          .replace(/\\\\r\\\\n/g, '\n')
+          .replace(/\\\\n/g, '\n')
           .replace(/\\r\\n/g, '\n')
           .replace(/\\n/g, '\n')
           .replace(/\\r/g, '\n');
+
+        // Ensure header is on its own line if node immediately follows
+        s = s.replace(/^(graph\s+[A-Za-z]+|flowchart\s+[A-Za-z]+)\s+([A-Za-z0-9_]+\[)/im, '$1\n  $2');
 
         // Fix unquoted brackets: ID[Text] -> ID["Text"]
         s = s.replace(/(\w+)\s*\[\(\s*(.*?)\s*\)\]/g, (_m, id, text) => `${id}[("${text.replace(/^"|"$/g, '').trim()}")]`);

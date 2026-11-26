@@ -1,22 +1,62 @@
 /**
  * ZENITH /api/generate — Blueprint Generation API Route
  *
- * THREE-LAYER SCOPE PROTECTION:
- *   Layer A — Input validation (type, length, sanitization)
- *   Layer B — Gemini & Heuristic domain scope classifier (scopeClassifier.ts)
- *   Layer C — Backend enforcement (rejects OUT_OF_SCOPE non-tech requests with 422)
- *
- * DOMAIN ENFORCEMENT:
- * - Outside tech: Will NOT give any architecture or answer. Returns outOfScope: true.
- * - Inside tech: Generates complete 7-layer architecture live from Gemini API.
+ * HYBRID GENERATION ARCHITECTURE:
+ * - Built-in Top 10 Presets: Run 100% in Deterministic Mode (offline, instant, zero Gemini API usage).
+ * - New Prompts: Run in Gemini Live AI Mode with strict domain scope classification.
+ * - Out-of-Scope (Non-Tech) Requests: Strictly refused with 422.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { generateZenithBlueprint, OutOfScopeError } from '@/lib/gemini';
 import { classifyPrompt } from '@/lib/scopeClassifier';
+import { generateArchitectureBlueprint } from '@/utils/architectureGenerator';
 
 const MAX_PROMPT_LENGTH = 4000;
 const MIN_PROMPT_LENGTH = 3;
+
+// The Top 10 Built-in Domain Presets (Run in Deterministic Mode)
+const BUILTIN_PRESET_IDS = new Set([
+  'restaurant-app',
+  'hostel-mgmt',
+  'ecommerce',
+  'fintech',
+  'saas',
+  'healthcare',
+  'ridesharing',
+  'videostreaming',
+  'ai-saas',
+  'ai-agent',
+  'social',
+  'social-media'
+]);
+
+function isMatchingPresetPrompt(promptText: string, presetId: string): boolean {
+  const p = promptText.toLowerCase().trim();
+  const pid = presetId.toLowerCase().trim();
+
+  if (p.length < 50 && (p.includes(pid) || pid.includes(p))) return true;
+
+  const matches: Record<string, string[]> = {
+    'restaurant-app': ['restaurant app', 'table booking', 'live ordering', 'qr ordering'],
+    'hostel-mgmt': ['hostel management', 'smart university hostel', 'student registration', 'warden approval'],
+    'ecommerce': ['multi-vendor e-commerce', 'e-commerce platform', 'stripe payments, distributed cart', 'elastic product catalog'],
+    'fintech': ['fintech core banking', 'digital ledger', 'double-entry ledger', 'fintech / crypto'],
+    'saas': ['b2b saas collaboration', 'multi-tenant b2b saas', 'saas multi-tenant analytics', 'tenant isolation'],
+    'healthcare': ['healthcare ai', 'hipaa-compliant telemedicine', 'hipaa and fhir compliant', 'telemedicine platform'],
+    'ridesharing': ['ride sharing and logistics dispatch', 'on-demand ride sharing', 'uber-style dispatch', 'uber h3'],
+    'videostreaming': ['video-on-demand', 'video streaming and content delivery', 'hls/dash adaptive bitrate', 'ffmpeg transcode'],
+    'ai-saas': ['autonomous ai agent', 'ai saas platform', 'vector rag platform', 'multi-tool ai orchestration'],
+    'ai-agent': ['autonomous ai agent', 'ai saas platform', 'vector rag platform', 'multi-tool ai orchestration'],
+    'social': ['high-concurrency social media', 'social media platform', 'real-time enterprise social', 'fan-out timeline'],
+    'social-media': ['high-concurrency social media', 'social media platform', 'real-time enterprise social', 'fan-out timeline']
+  };
+
+  const keywords = matches[pid];
+  if (!keywords) return false;
+
+  return keywords.some(k => p.includes(k));
+}
 
 export async function GET() {
   return NextResponse.json({ error: 'Method not allowed.' }, { status: 405 });
@@ -34,7 +74,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { prompt, presetId } = body;
+    const { prompt, presetId, isPreset } = body;
 
     // Validate types
     if (prompt !== undefined && typeof prompt !== 'string') {
@@ -75,14 +115,36 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // ── LAYER B: Strict Domain Classification ─────────────────────────────────
-    // Always classify whenever a user-typed prompt is present
+    // ── CHECK: IS THIS ONE OF THE TOP 10 BUILT-IN PRESETS? ───────────────────
+    // If it is a built-in preset request, execute purely in DETERMINISTIC MODE
+    // (zero Gemini API calls, instant offline execution, fully deterministic).
+    const isBuiltinPreset =
+      isPreset === true ||
+      (isPreset !== false &&
+        presetId &&
+        BUILTIN_PRESET_IDS.has(presetId.toLowerCase().trim()) &&
+        (!trimmedPrompt || isMatchingPresetPrompt(trimmedPrompt, presetId)));
+
+    if (isBuiltinPreset) {
+      const targetPreset = presetId || 'ecommerce';
+      const effectivePrompt = trimmedPrompt || targetPreset;
+      const deterministicBp = generateArchitectureBlueprint(effectivePrompt, targetPreset);
+
+      return NextResponse.json({
+        success: true,
+        blueprint: deterministicBp,
+        engineUsed: 'deterministic-fallback',
+        errorNotice: undefined,
+      });
+    }
+
+    // ── OTHERWISE: THIS IS A NEW PROMPT -> RUN WITH GEMINI MODE ───────────────
+    // 1. Strict Domain Classification (enforces that non-tech questions are refused)
     const serverApiKey = process.env.GEMINI_API_KEY?.trim() || '';
 
     if (trimmedPrompt) {
       const classification = await classifyPrompt(trimmedPrompt, serverApiKey);
 
-      // ── LAYER C: Backend enforcement for non-tech prompts ─────────────────
       if (classification.decision === 'OUT_OF_SCOPE') {
         return NextResponse.json(
           {
@@ -110,12 +172,12 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // ── Blueprint Generation (Live Gemini Engine) ─────────────────────────────
+    // 2. Live Gemini Blueprint Generation
     const effectivePrompt =
       trimmedPrompt ||
       'Build a modern cloud SaaS platform with microservices, secure authentication, database, and API.';
 
-    const result = await generateZenithBlueprint(effectivePrompt, presetId);
+    const result = await generateZenithBlueprint(effectivePrompt, undefined);
 
     return NextResponse.json({
       success: true,

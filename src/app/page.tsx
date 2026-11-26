@@ -125,28 +125,39 @@ export default function Home() {
     'restaurant-app': 'Restaurant App'
   };
 
-  const handleGenerate = async (promptToUse?: string, presetId?: string) => {
+  const handleGenerate = async (promptToUse?: string, presetId?: string, isPresetMode?: boolean) => {
     const rawPrompt = promptToUse !== undefined ? promptToUse : prompt;
     const finalPrompt = rawPrompt.trim() || 'Build an AI-powered SaaS platform with real-time billing and Stripe integrations...';
-    const finalPreset = presetId !== undefined ? presetId : (promptToUse ? undefined : selectedPresetId);
+
+    // Top 10 presets run strictly in deterministic mode; new prompts run in Gemini live mode
+    const isPreset = isPresetMode !== undefined
+      ? isPresetMode
+      : Boolean(presetId && (presetId in PRESET_NAMES));
+
+    const finalPreset = isPreset ? (presetId || selectedPresetId || 'ecommerce') : undefined;
 
     setPrompt(finalPrompt);
-    if (presetId !== undefined) setSelectedPresetId(presetId);
+    if (isPreset && finalPreset) {
+      setSelectedPresetId(finalPreset);
+    } else {
+      setSelectedPresetId(null as any);
+    }
 
     if (!finalPrompt.trim() && !finalPreset) return;
 
-    // Only pre-synchronize deterministic blueprint if directly clicking a known preset
-    if (finalPreset && !promptToUse) {
+    // For deterministic presets, pre-synchronize deterministic blueprint instantly
+    if (isPreset && finalPreset) {
       const instantBlueprint = generateArchitectureBlueprint(finalPrompt, finalPreset);
       setBlueprint(instantBlueprint);
+      setEngineUsed('deterministic-fallback');
     }
 
-    const init = getInitialContextSettings(finalPrompt, finalPreset);
+    const init = getInitialContextSettings(finalPrompt, finalPreset || 'ecommerce');
     setSelectedCloud(init.cloud);
     setSelectedMau(init.mau);
     setSelectedDb(init.db);
 
-    // Determine preset title for the toast notification matching user screenshot Image 1
+    // Determine preset title for the toast notification
     const presetLabel = finalPreset && PRESET_NAMES[finalPreset]
       ? PRESET_NAMES[finalPreset]
       : (finalPrompt.toLowerCase().includes('social') ? 'Social Network'
@@ -179,8 +190,8 @@ export default function Home() {
       }
     }, 380);
 
-    // Minimum delay ensures the multi-agent telemetry screen displays cleanly as requested
-    const minVisualDelay = new Promise(resolve => setTimeout(resolve, 2600));
+    // Minimum delay ensures the multi-agent telemetry screen displays cleanly
+    const minVisualDelay = new Promise(resolve => setTimeout(resolve, isPreset ? 1200 : 2600));
 
     try {
       const [response] = await Promise.all([
@@ -190,7 +201,7 @@ export default function Home() {
           body: JSON.stringify({
             prompt: finalPrompt,
             presetId: finalPreset,
-            // Note: apiKey is NOT sent — the server reads it from its own environment
+            isPreset: isPreset,
           })
         }),
         minVisualDelay
@@ -218,7 +229,7 @@ export default function Home() {
 
       if (data.success && data.blueprint) {
         setBlueprint(data.blueprint);
-        setEngineUsed(data.engineUsed || 'gemini-live');
+        setEngineUsed(data.engineUsed || (isPreset ? 'deterministic-fallback' : 'gemini-live'));
         if (data.errorNotice) {
           setNotice(data.errorNotice);
         }
@@ -398,17 +409,25 @@ export default function Home() {
                     prompt={prompt}
                     onChangePrompt={setPrompt}
                     isGenerating={isGenerating}
-                    onGetStarted={(promptToUse, presetId) => {
+                    onGetStarted={(promptToUse, presetId, isPreset) => {
                       const finalPrompt = (promptToUse || prompt).trim() || 'Build an e-commerce platform with Stripe payments, distributed cart, and order tracking.';
                       setPrompt(finalPrompt);
-                      if (presetId) setSelectedPresetId(presetId);
-                      const instantBlueprint = generateArchitectureBlueprint(finalPrompt, presetId || 'ecommerce');
-                      setBlueprint(instantBlueprint);
-                      const init = getInitialContextSettings(finalPrompt, presetId || 'ecommerce');
-                      setSelectedCloud(init.cloud);
-                      setSelectedMau(init.mau);
-                      setSelectedDb(init.db);
-                      handleGenerate(finalPrompt, presetId || 'ecommerce');
+                      if (isPreset) {
+                        const targetPreset = presetId || 'ecommerce';
+                        setSelectedPresetId(targetPreset);
+                        const instantBlueprint = generateArchitectureBlueprint(finalPrompt, targetPreset);
+                        setBlueprint(instantBlueprint);
+                        setEngineUsed('deterministic-fallback');
+                        const init = getInitialContextSettings(finalPrompt, targetPreset);
+                        setSelectedCloud(init.cloud);
+                        setSelectedMau(init.mau);
+                        setSelectedDb(init.db);
+                        handleGenerate(finalPrompt, targetPreset, true);
+                      } else {
+                        // User typed a new custom prompt -> Gemini Live Mode
+                        setSelectedPresetId(null as any);
+                        handleGenerate(finalPrompt, undefined, false);
+                      }
                     }}
                   />
                 )}

@@ -21,7 +21,7 @@ import {
 interface PromptBarProps {
   prompt: string;
   onChangePrompt: (newPrompt: string) => void;
-  onGenerate: (promptToUse?: string, presetId?: string) => void;
+  onGenerate: (promptToUse?: string, presetId?: string, isPreset?: boolean) => void;
   isGenerating: boolean;
   selectedPresetId?: string;
   activeTab: ActiveTab;
@@ -125,7 +125,7 @@ export default function PromptBar({
 
   const handlePillClick = (pillPrompt: string, presetId: string) => {
     onChangePrompt(pillPrompt);
-    onGenerate(pillPrompt, presetId);
+    onGenerate(pillPrompt, presetId, true);
   };
 
   return (
@@ -158,7 +158,7 @@ export default function PromptBar({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
-                  onGenerate(prompt);
+                  onGenerate(prompt, undefined, false);
                 }
               }}
               placeholder="e.g. Build an AI-powered SaaS platform with real-time billing and Stripe integrations..."
@@ -171,7 +171,7 @@ export default function PromptBar({
           <div className="flex flex-wrap items-center gap-1.5 shrink-0 w-full md:w-auto">
             {/* Build System Architecture Button */}
             <button
-              onClick={() => onGenerate(prompt)}
+              onClick={() => onGenerate(prompt, undefined, false)}
               disabled={isGenerating || !prompt.trim()}
               className="flex-1 md:flex-none flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg font-bold text-xs text-white transition-all transform hover:opacity-95 active:scale-95 shrink-0 shadow-md shadow-cyan-500/20"
               style={{

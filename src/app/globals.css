@@ -1810,3 +1810,19 @@ html.light body {
   border-color: #bfdbfe !important;
   box-shadow: 0 4px 16px rgba(37, 99, 235, 0.10) !important;
 }
+
+/* ── Prevent Mermaid DOM error injection from polluting document.body ── */
+body > [id^="dmermaid"],
+body > [id^="mermaid-"],
+body > .mermaid-error,
+body > .error-icon,
+#dmermaid,
+#mermaid-error {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  left: -9999px !important;
+  top: -9999px !important;
+}
