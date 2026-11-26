@@ -22,6 +22,9 @@ import {
 import { downloadBlob } from '@/lib/exportUtils';
 import {
   DatabaseEngine,
+  DatabaseTable,
+  DomainDatabaseSchema,
+  DatabaseField,
   resolveDomainDatabaseSchema,
   convertToMongoFields,
   convertToMySqlFields,
@@ -59,11 +62,53 @@ export default function DatabaseView({
   const [zoomLevel, setZoomLevel] = useState<number>(1);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
-  // Resolve active domain schema matching the prompt / project title
+  // Resolve active domain schema matching the prompt / project title (Prioritizing LIVE data from Gemini)
   const activePrompt = prompt || blueprint?.metadata?.ideaPrompt || projectName || '';
   const domainSchema = useMemo(() => {
+    if (data?.tables && Array.isArray(data.tables) && data.tables.length > 0) {
+      const mappedTables: DatabaseTable[] = data.tables.map(t => ({
+        name: t.name,
+        description: t.description || 'Database entity table',
+        fieldsCount: t.columns?.length || 0,
+        fields: (t.columns || []).map(col => ({
+          name: col.name,
+          datatype: col.type,
+          constraint: col.isPrimary ? 'PK' : col.isForeign ? 'FK' : col.isNullable ? 'NULL' : 'NOT NULL',
+          description: col.description || ''
+        }))
+      }));
+
+      const rawEr = data.diagramMermaid || `erDiagram\n` + data.tables.slice(0, 6).map(t => `    ${t.name.toUpperCase()} {\n        string id PK\n    }`).join('\n');
+
+      const schemaObj: DomainDatabaseSchema = {
+        domainKey: 'live-gemini-db',
+        domainTitle: projectName || blueprint?.requirements?.projectTitle || 'Database Schema',
+        tables: mappedTables,
+        erDiagram: rawEr,
+        sqlDdl: data.rawSqlDDL || mappedTables.map(t => `CREATE TABLE ${t.name} (\n` + t.fields.map((f: DatabaseField) => `    ${f.name} ${f.datatype}`).join(',\n') + `\n);`).join('\n\n'),
+        mongoScript: '',
+        redisStructures: data.redisCacheKeys?.map(k => ({
+          key: k.key,
+          type: (k.type?.toUpperCase() || 'HASH') as any,
+          ttl: k.ttl || '3600s',
+          description: k.description,
+          sample: JSON.stringify({ key: k.key, active: true })
+        })) || [
+          {
+            key: 'session:user:{userId}',
+            type: 'HASH' as const,
+            ttl: '86400s',
+            description: 'Fast User Session Cache',
+            sample: '{ "userId": "usr_928", "roles": ["user"] }'
+          }
+        ]
+      };
+      schemaObj.mongoScript = generateMongoScript(schemaObj);
+      return schemaObj;
+    }
+
     return resolveDomainDatabaseSchema(activePrompt, projectName);
-  }, [activePrompt, projectName]);
+  }, [data, activePrompt, projectName, blueprint]);
 
   // Engines specification: 2 to 3 words why we choose each DB according to needs
   const engines = [
@@ -405,7 +450,7 @@ export default function DatabaseView({
 
                 {/* Field Rows */}
                 <div className="divide-y divide-white/[0.03]">
-                  {table.fields.map((field, fIdx) => {
+                  {table.fields.map((field: any, fIdx: number) => {
                     const isPk = field.constraint === 'PK' || field.constraint.includes('_id') || field.name.includes('(PK)');
                     const isFk = field.constraint === 'FK' || field.name.includes('(FK)');
 

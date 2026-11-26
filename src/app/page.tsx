@@ -135,9 +135,11 @@ export default function Home() {
 
     if (!finalPrompt.trim() && !finalPreset) return;
 
-    // Immediately synchronize the dynamic blueprint matching the prompt and preset
-    const instantBlueprint = generateArchitectureBlueprint(finalPrompt, finalPreset);
-    setBlueprint(instantBlueprint);
+    // Only pre-synchronize deterministic blueprint if directly clicking a known preset
+    if (finalPreset && !promptToUse) {
+      const instantBlueprint = generateArchitectureBlueprint(finalPrompt, finalPreset);
+      setBlueprint(instantBlueprint);
+    }
 
     const init = getInitialContextSettings(finalPrompt, finalPreset);
     setSelectedCloud(init.cloud);
@@ -202,21 +204,21 @@ export default function Home() {
 
       // Handle scope rejection (OUT_OF_SCOPE)
       if (data.outOfScope) {
-        setNotice(data.message || 'ZENITH specializes in software architecture. Please enter a software idea.');
+        setNotice(data.message || 'ZENITH specializes strictly in technology and software architecture. Non-tech prompts are not answered.');
         setIsGenerating(false);
         return;
       }
 
       // Handle needs clarification (NEEDS_CLARIFICATION)
       if (data.needsClarification) {
-        setNotice(data.message || 'Please provide more detail about the software system you want to build.');
+        setNotice(data.message || 'Please provide more detail about the software system or technology architecture you want to build.');
         setIsGenerating(false);
         return;
       }
 
       if (data.success && data.blueprint) {
         setBlueprint(data.blueprint);
-        setEngineUsed(data.engineUsed || 'deterministic-fallback');
+        setEngineUsed(data.engineUsed || 'gemini-live');
         if (data.errorNotice) {
           setNotice(data.errorNotice);
         }
@@ -229,12 +231,8 @@ export default function Home() {
       setActiveTab('architecture');
     } catch (err: any) {
       clearInterval(stageInterval);
-      console.error('Generation error, using fallback:', err);
-      const fallbackBp = generateArchitectureBlueprint(finalPrompt, finalPreset);
-      setBlueprint(fallbackBp);
-      setEngineUsed('deterministic-fallback');
-      setNotice('Generated seamlessly via ZENITH Dynamic Architecture Engine.');
-      setActiveTab('architecture');
+      console.error('Generation error:', err);
+      setNotice(err?.message || 'Could not generate blueprint. Please check your prompt and try again.');
     } finally {
       setIsGenerating(false);
     }
@@ -357,20 +355,23 @@ export default function Home() {
             {/* Notice Alert Banner */}
             {notice && (
               <div
-                className="p-3 rounded-xl flex items-start justify-between gap-3 text-xs animate-fadeIn"
-                style={{
-                  background: 'rgba(59, 130, 246, 0.08)',
-                  border: '1px solid rgba(59, 130, 246, 0.25)',
-                  color: '#93c5fd',
-                }}
+                className={`p-3.5 rounded-xl flex items-start justify-between gap-3 text-xs animate-fadeIn shadow-lg ${
+                  notice.toLowerCase().includes('refusal') || notice.toLowerCase().includes('outside') || notice.toLowerCase().includes('strictly')
+                    ? 'border border-amber-500/40 bg-amber-950/40 text-amber-200'
+                    : 'border border-blue-500/30 bg-blue-950/40 text-blue-200'
+                }`}
               >
                 <div className="flex items-start gap-2">
-                  <Info className="w-4 h-4 shrink-0 mt-0.5 text-blue-400" />
-                  <span>{notice}</span>
+                  <Info className={`w-4 h-4 shrink-0 mt-0.5 ${
+                    notice.toLowerCase().includes('refusal') || notice.toLowerCase().includes('outside') || notice.toLowerCase().includes('strictly')
+                      ? 'text-amber-400'
+                      : 'text-blue-400'
+                  }`} />
+                  <span className="leading-relaxed font-medium">{notice}</span>
                 </div>
                 <button
                   onClick={() => setNotice(null)}
-                  className="text-xs font-bold shrink-0 text-blue-400 hover:text-blue-300"
+                  className="text-xs font-bold shrink-0 text-gray-400 hover:text-white transition px-2 py-0.5 rounded hover:bg-white/10"
                 >
                   Dismiss
                 </button>

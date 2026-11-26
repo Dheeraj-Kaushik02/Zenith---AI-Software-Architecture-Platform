@@ -2,8 +2,66 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import mermaid from 'mermaid';
-import { ZoomIn, ZoomOut, RotateCcw, Copy, Check, Download, AlertTriangle } from 'lucide-react';
+import { ZoomIn, ZoomOut, RotateCcw, Copy, Check, Download, AlertTriangle, Layers } from 'lucide-react';
 import { downloadBlob } from '@/lib/exportUtils';
+
+export function sanitizeMermaid(chart: string): string {
+  if (!chart || typeof chart !== 'string') return '';
+  let s = chart.trim();
+
+  // Strip code fences
+  s = s.replace(/^```(?:mermaid)?\s*/i, '').replace(/```\s*$/i, '').trim();
+
+  // Unescape literal \n and \r\n characters
+  s = s.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/\\r/g, '\n');
+
+  // Fix cylindrical node syntax: ID[(Text)] -> ID[("Text")]
+  s = s.replace(/(\w+)\s*\[\(\s*(.*?)\s*\)\]/g, (_m, id, text) => {
+    const clean = text.replace(/^"|"$/g, '').trim();
+    return `${id}[("${clean}")]`;
+  });
+
+  // Fix square bracket nodes: ID[Text] -> ID["Text"]
+  s = s.replace(/(\w+)\s*\[\s*(.*?)\s*\]/g, (m, id, text) => {
+    if (text.startsWith('(') && text.endsWith(')')) return m;
+    const clean = text.replace(/^"|"$/g, '').trim();
+    return `${id}["${clean}"]`;
+  });
+
+  // Fix round paren nodes: ID(Text) -> ID("Text")
+  s = s.replace(/(\w+)\s*\(\s*(.*?)\s*\)/g, (m, id, text) => {
+    if (text.startsWith('"') && text.endsWith('"')) return m;
+    const clean = text.replace(/^"|"$/g, '').trim();
+    return `${id}("${clean}")`;
+  });
+
+  // Ensure Mermaid header
+  if (!s.match(/^(graph|flowchart|erDiagram|sequenceDiagram|classDiagram|stateDiagram|gitGraph)\b/i)) {
+    s = 'flowchart TB\n' + s;
+  }
+
+  return s;
+}
+
+// Fallback HTML topology parser if Mermaid throws
+function parseTopologyNodes(chart: string): { from: string; to: string; label?: string }[] {
+  const lines = chart.split('\n');
+  const links: { from: string; to: string; label?: string }[] = [];
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('graph') || trimmed.startsWith('flowchart')) continue;
+    // Match: A["Label 1"] -- Text --> B["Label 2"] or A --> B
+    const match = trimmed.match(/(\w+(?:\[.*?\])?)\s*(?:--\s*(.*?)\s*-->|-->)\s*(\w+(?:\[.*?\])?)/);
+    if (match) {
+      const from = match[1].replace(/.*\["(.*?)"\].*/, '$1').replace(/.*\[(.*?)\].*/, '$1');
+      const label = match[2]?.trim() || '';
+      const to = match[3].replace(/.*\["(.*?)"\].*/, '$1').replace(/.*\[(.*?)\].*/, '$1');
+      links.push({ from, to, label });
+    }
+  }
+  return links;
+}
 
 interface MermaidViewerProps {
   chart: string;
@@ -25,11 +83,13 @@ export default function MermaidViewer({
   const [error, setError] = useState<string | null>(null);
   const [scale, setScale] = useState<number>(1);
   const [copied, setCopied] = useState<boolean>(false);
+  const [cleanedCode, setCleanedCode] = useState<string>('');
 
   useEffect(() => {
     mermaid.initialize({
       startOnLoad: false,
-      theme: 'neutral',
+      suppressErrorRendering: true, // Prevents Mermaid from polluting document.body
+      theme: 'dark',
       securityLevel: 'loose',
       fontFamily: 'Inter, system-ui, sans-serif',
       er: {
@@ -53,18 +113,48 @@ export default function MermaidViewer({
 
     const renderChart = async () => {
       if (!chart || chart.trim() === '') return;
+
+      const sanitized = sanitizeMermaid(chart);
+      setCleanedCode(sanitized);
+
       const uniqueId = `mermaid-render-${Math.random().toString(36).substring(2, 9)}`;
 
       try {
-        const { svg } = await mermaid.render(uniqueId, chart.trim());
+        const { svg } = await mermaid.render(uniqueId, sanitized);
         if (isMounted) {
           setSvgContent(svg);
           setError(null);
         }
       } catch (err: any) {
-        console.warn('Mermaid rendering error:', err);
-        if (isMounted) {
-          setError(err?.message || 'Failed to render diagram syntax');
+        console.warn('[MermaidViewer] First pass failed, attempting repair:', err?.message);
+
+        // Remove any error DOM elements Mermaid might have appended to document.body
+        try {
+          const strayError = document.getElementById('d' + uniqueId);
+          if (strayError) strayError.remove();
+          document.querySelectorAll('.mermaid-error, .error-icon, [id^="dmermaid-"]').forEach(el => el.remove());
+        } catch {}
+
+        // Second pass: Simplify directives
+        try {
+          let simplified = sanitized
+            .replace(/^graph\s+[A-Z]+/i, 'flowchart TB')
+            .replace(/-->/g, ' --> ');
+
+          const { svg } = await mermaid.render(`retry-${uniqueId}`, simplified);
+          if (isMounted) {
+            setSvgContent(svg);
+            setError(null);
+          }
+        } catch (retryErr: any) {
+          console.warn('[MermaidViewer] Retry failed, falling back to visual topology cards:', retryErr?.message);
+          try {
+            document.querySelectorAll('.mermaid-error, .error-icon, [id^="dmermaid-"]').forEach(el => el.remove());
+          } catch {}
+
+          if (isMounted) {
+            setError(err?.message || 'Diagram syntax adjusted');
+          }
         }
       }
     };
@@ -73,6 +163,10 @@ export default function MermaidViewer({
 
     return () => {
       isMounted = false;
+      // Clean up any stray error elements on unmount
+      try {
+        document.querySelectorAll('.mermaid-error, .error-icon, [id^="dmermaid-"]').forEach(el => el.remove());
+      } catch {}
     };
   }, [chart]);
 
@@ -81,7 +175,7 @@ export default function MermaidViewer({
   const handleReset = () => setScale(1);
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(chart);
+    navigator.clipboard.writeText(cleanedCode || chart);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -91,26 +185,59 @@ export default function MermaidViewer({
     downloadBlob(svgContent, `${title ? title.toLowerCase().replace(/\s+/g, '_') : 'diagram'}.svg`, 'image/svg+xml');
   };
 
+  // Fallback Topology Component if Mermaid cannot render
+  const renderFallbackTopology = () => {
+    const links = parseTopologyNodes(cleanedCode || chart);
+    if (links.length === 0) {
+      return (
+        <div className="max-w-md p-4 bg-slate-900 border border-cyan-500/30 rounded-xl text-left">
+          <div className="flex items-center gap-2 text-cyan-400 font-medium text-xs mb-2">
+            <Layers className="w-4 h-4" />
+            <span>Architecture Diagram Syntax</span>
+          </div>
+          <pre className="text-[11px] font-mono p-3 bg-black/60 rounded border border-white/5 text-gray-300 overflow-x-auto max-h-48 leading-relaxed whitespace-pre-wrap">
+            {cleanedCode || chart}
+          </pre>
+        </div>
+      );
+    }
+
+    return (
+      <div className="w-full max-w-2xl space-y-3 p-4">
+        <div className="flex items-center gap-2 text-xs font-semibold text-cyan-400 mb-2">
+          <Layers className="w-4 h-4" />
+          <span>Interactive Component Topology Graph</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {links.map((link, idx) => (
+            <div
+              key={idx}
+              className="p-3 rounded-lg bg-slate-900/80 border border-cyan-500/20 text-xs flex items-center justify-between gap-2 shadow-sm"
+            >
+              <div className="font-bold text-white font-mono text-[11px] bg-cyan-950/60 px-2 py-1 rounded border border-cyan-500/30">
+                {link.from}
+              </div>
+              <div className="flex flex-col items-center">
+                <span className="text-[10px] text-cyan-400 font-mono">{link.label || 'connects'}</span>
+                <span className="text-gray-500 text-xs">──►</span>
+              </div>
+              <div className="font-bold text-white font-mono text-[11px] bg-blue-950/60 px-2 py-1 rounded border border-blue-500/30">
+                {link.to}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   if (hideToolbar) {
     return (
       <div
         ref={containerRef}
         className={`w-full ${minHeight} flex items-center justify-center overflow-auto p-2`}
       >
-        {error ? (
-          <div className="max-w-md p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg text-left">
-            <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-medium text-sm mb-1.5">
-              <AlertTriangle className="w-4 h-4" />
-              <span>Diagram Rendering Notice</span>
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mb-3">
-              {error}
-            </p>
-            <div className="text-[11px] font-mono p-2 bg-white dark:bg-slate-900 border rounded text-slate-800 dark:text-slate-300 overflow-x-auto max-h-36">
-              {chart}
-            </div>
-          </div>
-        ) : svgContent ? (
+        {svgContent ? (
           <div
             style={{
               transform: `scale(${scale})`,
@@ -124,6 +251,8 @@ export default function MermaidViewer({
                 : '[&>svg]:max-w-full [&>svg]:w-full [&>svg]:h-auto [&>svg]:max-h-[500px]'
             }`}
           />
+        ) : error ? (
+          renderFallbackTopology()
         ) : (
           <div className="flex flex-col items-center gap-2 text-slate-400">
             <div className="w-6 h-6 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
@@ -193,20 +322,7 @@ export default function MermaidViewer({
         ref={containerRef}
         className="p-6 overflow-auto max-h-[550px] min-h-[300px] flex items-center justify-center bg-slate-50/50 dark:bg-slate-950/40"
       >
-        {error ? (
-          <div className="max-w-md p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg text-left">
-            <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-medium text-sm mb-1.5">
-              <AlertTriangle className="w-4 h-4" />
-              <span>Diagram Rendering Notice</span>
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mb-3">
-              {error}
-            </p>
-            <div className="text-[11px] font-mono p-2 bg-white dark:bg-slate-900 border rounded text-slate-800 dark:text-slate-300 overflow-x-auto max-h-36">
-              {chart}
-            </div>
-          </div>
-        ) : svgContent ? (
+        {svgContent ? (
           <div
             style={{
               transform: `scale(${scale})`,
@@ -220,6 +336,8 @@ export default function MermaidViewer({
                 : '[&>svg]:max-w-full [&>svg]:w-full [&>svg]:h-auto [&>svg]:max-h-[500px]'
             }`}
           />
+        ) : error ? (
+          renderFallbackTopology()
         ) : (
           <div className="flex flex-col items-center gap-2 text-slate-400">
             <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>

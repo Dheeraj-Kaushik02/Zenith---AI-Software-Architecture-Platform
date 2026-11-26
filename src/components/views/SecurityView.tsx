@@ -100,8 +100,27 @@ export default function SecurityView({
     ];
   }, [activePrompt]);
 
-  // 2. STRIDE THREAT MATRIX: Minimal, punchy text (1 short line per field)
+  // 2. STRIDE THREAT MATRIX: Prioritizing LIVE threats from Gemini
   const strideThreats = useMemo(() => {
+    if (data?.threats && Array.isArray(data.threats) && data.threats.length > 0) {
+      return data.threats.map((t: any, idx: number) => {
+        const sevStr = (t.riskLevel || 'Medium').toString().toLowerCase();
+        const severity: RiskLevel = sevStr.includes('crit') || sevStr.includes('high') ? 'High' : sevStr.includes('low') ? 'Low' : 'Medium';
+        const badge = severity === 'High' ? '🔴 High' : severity === 'Low' ? '🟢 Low' : '🟠 Medium';
+        return {
+          id: t.id || `STRIDE-${idx + 1}`,
+          categoryTag: `[STRIDE: ${t.category || t.strideCategory || 'Threat'}]`,
+          severity,
+          severityBadge: badge,
+          title: t.title || `${t.category || t.strideCategory || 'Security'} Threat`,
+          threatRisk: t.attackVector || t.threatRisk || t.description || 'Potential security vulnerability analyzed in system boundaries.',
+          impact: t.impact || `Target: ${t.affectedComponent || t.component || 'Core Services'}. Residual risk: ${t.residualRisk || 'Mitigated'}.`,
+          mitigation: t.mitigation || 'Zero-trust network access, authenticated gateway, and input validation.',
+          status: 'Mitigated in Architecture'
+        };
+      });
+    }
+
     return [
       {
         id: 'STRIDE-1',

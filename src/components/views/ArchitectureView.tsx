@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { ArchitectureSpec, ZenithBlueprint, ActiveTab } from '@/types/blueprint';
-import MermaidViewer from '@/components/MermaidViewer';
+import MermaidViewer, { sanitizeMermaid } from '@/components/MermaidViewer';
 import { getUnifiedContextMetrics } from '@/utils/architectureContext';
 import { generateArchitectureBlueprint } from '@/utils/architectureGenerator';
 import {
@@ -58,13 +58,13 @@ export default function ArchitectureView({
 
       if (isRestaurantChart && isNotRestaurantPrompt) {
         const dynamicBp = generateArchitectureBlueprint(prompt || projectName || 'e-commerce');
-        return dynamicBp.architecture.diagramMermaid;
+        return sanitizeMermaid(dynamicBp.architecture.diagramMermaid);
       }
-      return rawChart;
+      return sanitizeMermaid(rawChart);
     }
 
     const dynamicBp = generateArchitectureBlueprint(prompt || projectName || 'Enterprise Cloud Architecture');
-    return dynamicBp.architecture.diagramMermaid;
+    return sanitizeMermaid(dynamicBp.architecture.diagramMermaid);
   }, [data?.diagramMermaid, prompt, projectName]);
 
   // Fallback blueprint wrapper if none provided

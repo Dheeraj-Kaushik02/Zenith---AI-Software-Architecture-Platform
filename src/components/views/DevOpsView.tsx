@@ -131,7 +131,7 @@ export default function DevOpsView({
           filename: 'Dockerfile',
           filePath: 'Dockerfile & docker-compose.yml',
           badgeText: 'Multi-Stage Production Build',
-          code: domainConfig.dockerfile || data.dockerfile
+          code: data?.dockerfile || domainConfig.dockerfile
         };
       case 'k8s':
         return {
@@ -139,7 +139,7 @@ export default function DevOpsView({
           filename: 'deployment.yaml',
           filePath: 'k8s/deployment.yaml',
           badgeText: 'Kubernetes Cluster Specs & HPA',
-          code: domainConfig.kubernetesYaml || data.kubernetesManifest
+          code: data?.kubernetesManifest || domainConfig.kubernetesYaml
         };
       case 'cicd':
         return {
@@ -147,7 +147,7 @@ export default function DevOpsView({
           filename: 'deploy.yml',
           filePath: '.github/workflows/deploy.yml',
           badgeText: 'GitHub Actions Automated CI/CD',
-          code: domainConfig.githubActionsYaml || data.ciCdPipeline
+          code: data?.ciCdPipeline || domainConfig.githubActionsYaml
         };
       case 'terraform':
         return {

@@ -46,11 +46,57 @@ export default function ApiPlaygroundView({
   projectName = '',
   blueprint
 }: ApiPlaygroundViewProps) {
-  // Resolve domain catalog matching the active prompt / project title
+  // Resolve domain catalog matching the active prompt / project title (Prioritizing LIVE data from Gemini)
   const activePrompt = prompt || blueprint?.metadata?.ideaPrompt || projectName || '';
   const initialCatalog = useMemo(() => {
+    if (data?.endpoints && Array.isArray(data.endpoints) && data.endpoints.length > 0) {
+      const baseUrl = data.baseUrl || 'https://api.zenith.internal/v1';
+      const mappedEndpoints: DomainApiEndpoint[] = data.endpoints.map((ep, idx) => {
+        const id = ep.id || `ep-${idx + 1}`;
+        const method = (ep.method?.toUpperCase() || 'GET') as any;
+        const path = ep.path ? (ep.path.startsWith('/') ? ep.path : '/' + ep.path) : '/endpoint';
+        const auth = ep.authType || (ep.authRequired ? 'Bearer JWT' : 'None');
+        const headers = ep.requestHeaders || { 'Content-Type': 'application/json', 'Authorization': 'Bearer <token>' };
+        const queryParams = (ep.parameters || []).filter(p => p.in === 'query').map(p => ({
+          name: p.name,
+          type: p.type || 'string',
+          required: p.required || false,
+          description: p.description || ''
+        }));
+        const reqBody = ep.sampleRequestBody || (method !== 'GET' ? { status: 'active' } : {});
+        const resStatus = ep.sampleResponseStatus || 200;
+        const resBody = ep.sampleResponseBody || { success: true, timestamp: new Date().toISOString() };
+        const curl = ep.curlExample || `curl -X ${method} "${baseUrl}${path}" -H "Content-Type: application/json"`;
+
+        return {
+          id,
+          method,
+          path,
+          tag: ep.tag || 'Core Services',
+          summary: ep.summary || `${method} ${path}`,
+          authType: auth as any,
+          requestHeaders: headers,
+          queryParams,
+          sampleRequestBody: reqBody,
+          sampleResponseStatus: resStatus,
+          sampleResponseBody: resBody,
+          curlExample: curl,
+          jsSnippet: `const response = await fetch("${baseUrl}${path}", {\n  method: "${method}",\n  headers: ${JSON.stringify(headers, null, 2)},\n  body: ${method !== 'GET' ? JSON.stringify(reqBody) : 'undefined'}\n});\nconst result = await response.json();`,
+          reactQuerySnippet: `const { data, isLoading } = useQuery({\n  queryKey: ['${id}'],\n  queryFn: () => fetch('${baseUrl}${path}').then(r => r.json())\n});`,
+          pythonSnippet: `import requests\n\nres = requests.${method.toLowerCase()}("${baseUrl}${path}", json=${JSON.stringify(reqBody)})\nprint(res.json())`
+        };
+      });
+
+      return {
+        domainKey: 'live-gemini-apis',
+        domainTitle: projectName || blueprint?.requirements?.projectTitle || 'API System',
+        baseUrl,
+        endpoints: mappedEndpoints
+      };
+    }
+
     return resolveDomainApiCatalog(activePrompt, projectName);
-  }, [activePrompt, projectName]);
+  }, [data, activePrompt, projectName, blueprint]);
 
   // Working endpoints list (supports live user editing, deleting, and adding)
   const [endpoints, setEndpoints] = useState<DomainApiEndpoint[]>(initialCatalog.endpoints);

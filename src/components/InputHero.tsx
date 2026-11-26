@@ -83,7 +83,7 @@ export default function InputHero({
           </div>
 
           <button
-            onClick={() => onGenerate(prompt, activeVertical)}
+            onClick={() => onGenerate(prompt, prompt.trim() ? undefined : activeVertical)}
             disabled={isGenerating || (!prompt.trim() && !activeVertical)}
             className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3.5 text-sm font-bold rounded-xl text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 transition shadow-lg shadow-indigo-600/30 transform hover:-translate-y-0.5 active:translate-y-0 shrink-0"
           >

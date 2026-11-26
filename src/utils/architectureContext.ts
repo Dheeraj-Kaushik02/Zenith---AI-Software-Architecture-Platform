@@ -17,6 +17,95 @@ export function getUnifiedContextMetrics(blueprint: ZenithBlueprint, prompt: str
   const title = blueprint.requirements?.projectTitle || 'Enterprise Cloud Software Platform';
   const combined = (prompt + ' ' + title).toLowerCase();
 
+  // If this blueprint was generated live via Gemini or has custom live data, dynamically extract metrics
+  const isLive = blueprint.metadata?.engineUsed === 'gemini-live' || (blueprint.requirements?.projectTitle && !blueprint.metadata?.domainPreset);
+  if (isLive && blueprint.requirements?.projectTitle) {
+    const liveTechStack: { label: string; tech: string; icon: string }[] = [];
+    if (blueprint.architecture?.techStackMatrix && Array.isArray(blueprint.architecture.techStackMatrix) && blueprint.architecture.techStackMatrix.length > 0) {
+      blueprint.architecture.techStackMatrix.slice(0, 6).forEach(t => {
+        liveTechStack.push({
+          label: t.category || 'Tech Tier',
+          tech: t.primaryChoice || 'Standard Stack',
+          icon: (t.category || '').toLowerCase().includes('data') ? '🗄' : (t.category || '').toLowerCase().includes('cloud') ? '☁' : '⚙'
+        });
+      });
+    } else if (blueprint.architecture?.components && Array.isArray(blueprint.architecture.components) && blueprint.architecture.components.length > 0) {
+      blueprint.architecture.components.slice(0, 6).forEach(c => {
+        liveTechStack.push({
+          label: c.tier || 'Service',
+          tech: `${c.name || 'Component'} (${c.technology || 'Core'})`,
+          icon: '⚙'
+        });
+      });
+    }
+
+    const liveCosts: { name: string; cost: string }[] = [];
+    const providerComp = blueprint.cloudCost?.providerComparison?.[0] as any;
+    if (providerComp?.coreServices?.length) {
+      providerComp.coreServices.slice(0, 5).forEach((s: any) => {
+        const val = s.monthlyCost > 1000 ? s.monthlyCost : Math.round((s.monthlyCost || 120) * 83);
+        liveCosts.push({
+          name: s.serviceName || 'Core Service',
+          cost: '₹' + val.toLocaleString('en-IN')
+        });
+      });
+    } else if (blueprint.cloudCost?.tierEstimates?.medium) {
+      const med = blueprint.cloudCost.tierEstimates.medium as any;
+      if (med.items && Array.isArray(med.items)) {
+        med.items.slice(0, 5).forEach((item: any) => {
+          liveCosts.push({
+            name: item.serviceName || item.resource || 'Cloud Resource',
+            cost: '₹' + (item.monthlyCost > 1000 ? item.monthlyCost : Math.round(item.monthlyCost * 83)).toLocaleString('en-IN')
+          });
+        });
+      }
+    }
+
+    const liveFeatures: string[] = [];
+    if (blueprint.requirements?.functionalRequirements?.length) {
+      blueprint.requirements.functionalRequirements.slice(0, 6).forEach(f => {
+        liveFeatures.push(f.title ? `${f.title}: ${f.description || ''}` : f.description);
+      });
+    }
+
+    return {
+      title: `Project: ${title}`,
+      projectShort: title.split(' ').slice(0, 3).join(' ') + ' Platform',
+      archStyle: blueprint.architecture?.style || 'Microservices',
+      database: blueprint.database?.engine || 'PostgreSQL 16',
+      cloudTarget: (blueprint.cloudCost?.providerComparison?.[0]?.provider || 'AWS / Cloud').toUpperCase(),
+      trafficScale: (blueprint.cloudCost?.tierEstimates?.medium as any)?.mauRange || (blueprint.cloudCost?.tierEstimates?.medium as any)?.usersTier || '1,000,000 MAU',
+      techStack: liveTechStack.length > 0 ? liveTechStack : [
+        { label: 'Architecture', tech: blueprint.architecture?.style || 'Microservices', icon: '⚙' },
+        { label: 'Database', tech: blueprint.database?.engine || 'PostgreSQL 16', icon: '🗄' },
+        { label: 'API Base', tech: blueprint.api?.baseUrl || '/api/v1', icon: '<>' },
+        { label: 'Security Model', tech: 'STRIDE / OAuth2 Zero-Trust', icon: '🛡' },
+        { label: 'Deployment', tech: 'Docker + Kubernetes Manifests', icon: '☁' }
+      ],
+      costs: liveCosts.length > 0 ? liveCosts : [
+        { name: 'Primary Compute Cluster', cost: '₹22,400' },
+        { name: 'Managed Database Multi-AZ', cost: '₹14,200' },
+        { name: 'Distributed Cache & Queue', cost: '₹7,800' },
+        { name: 'Edge CDN & Security WAF', cost: '₹4,600' }
+      ],
+      features: liveFeatures.length > 0 ? liveFeatures : [
+        'End-to-End Distributed Architecture Pipeline',
+        'Normalized Relational & Document Data Model',
+        'Secure API Gateway with Rate-Limiting & JWT Auth',
+        'Containerized Deployment with Docker & Kubernetes',
+        'Automated CI/CD Pipeline & Monitoring Stack'
+      ],
+      agentLogs: [
+        { agent: 'Requirements Analyst', message: `Tokenized and decomposed specifications for ${title}`, time: 'Live' },
+        { agent: 'System Architect', message: `Derived live ${blueprint.architecture?.style || 'Microservices'} topology and service boundaries`, time: 'Live' },
+        { agent: 'Database Engineer', message: `Engineered ${blueprint.database?.engine || 'Relational'} schemas with indexed primary & foreign keys`, time: 'Live' },
+        { agent: 'Cloud Architect', message: `Calculated multi-tier cloud infrastructure sizing & provider cost breakdown`, time: 'Live' },
+        { agent: 'Security Auditor', message: `Completed full 6-category STRIDE threat modeling & auth policies 🟩`, time: 'Live' },
+        { agent: 'DevOps Specialist', message: `Generated multi-stage Dockerfiles and Kubernetes deployment specs`, time: 'Live' }
+      ]
+    };
+  }
+
   const isVideo = /video|stream|hls|transcod|media/i.test(combined);
   const isEcom = /ecommerce|e-commerce|shop|store|cart|stripe|retail|vendor/i.test(combined);
   const isFintech = /fintech|bank|crypto|ledger|wallet|trading/i.test(combined);

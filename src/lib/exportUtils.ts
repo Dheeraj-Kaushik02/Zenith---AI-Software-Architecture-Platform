@@ -1050,8 +1050,13 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 `;
 
+  if (database.rawSqlDDL && (!database.tables || !Array.isArray(database.tables) || database.tables.length === 0)) {
+    return sql + database.rawSqlDDL;
+  }
+
+  const safeTables = Array.isArray(database.tables) ? database.tables : [];
   // Tables
-  database.tables.forEach((table) => {
+  safeTables.forEach((table) => {
     sql += `-- ------------------------------------------------------------------------------\n`;
     sql += `-- Table: ${table.name} (${table.description})\n`;
     sql += `-- ------------------------------------------------------------------------------\n`;
